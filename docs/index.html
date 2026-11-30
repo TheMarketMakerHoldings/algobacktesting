@@ -1456,7 +1456,9 @@ function statsFromTrades(values) {
   mean /= n;
   for (i = 0; i < n; i++) { d = values[i] - mean; m2 += d * d; m3 += d * d * d; m4 += d * d * d * d; }
   m2 /= n; m3 /= n; m4 /= n;
-  var sd = Math.sqrt(m2 * n / (n - 1));
+  // Rounding the mean can leave identical results a tiny spread: call it what it is, none.
+  var same = values.every(function (v) { return v === values[0]; });
+  var sd = same ? 0 : Math.sqrt(m2 * n / (n - 1));
   return { mean: mean, sd: sd, sharpe: mean / sd, skew: m3 / Math.pow(m2, 1.5), kurtosis: m4 / (m2 * m2), n: n, winRate: wins / n };
 }
 
@@ -2625,23 +2627,33 @@ function pboCSCV(matrix, s) {
   for (r = 0; r < t; r++) for (c = 0; c < n; c++) if (!isFinite(matrix[r][c])) return { error: "Every value must be a number." };
   // Per-block sums of values centred on each column's mean: any union of blocks then gives an
   // exact Sharpe ratio (mean over standard deviation, n - 1) without re-reading the rows.
-  var rows = t / s, shift = [], sums = [], squares = [];
+  // Each block's smallest and largest value say exactly which versions never change in a
+  // union of blocks; rounding can leave those a tiny variance, hence a huge ratio.
+  var rows = t / s, shift = [], sums = [], squares = [], lows = [], highs = [];
   for (c = 0; c < n; c++) { var m = 0; for (r = 0; r < t; r++) m += matrix[r][c]; shift.push(m / t); }
   for (b = 0; b < s; b++) {
-    sums.push([]); squares.push([]);
+    sums.push([]); squares.push([]); lows.push([]); highs.push([]);
     for (c = 0; c < n; c++) {
-      var a = 0, q = 0;
-      for (r = b * rows; r < (b + 1) * rows; r++) { var d = matrix[r][c] - shift[c]; a += d; q += d * d; }
-      sums[b].push(a); squares[b].push(q);
+      var a = 0, q = 0, lo = Infinity, hi = -Infinity;
+      for (r = b * rows; r < (b + 1) * rows; r++) {
+        var v = matrix[r][c], d = v - shift[c];
+        a += d; q += d * d;
+        if (v < lo) lo = v;
+        if (v > hi) hi = v;
+      }
+      sums[b].push(a); squares[b].push(q); lows[b].push(lo); highs[b].push(hi);
     }
   }
   function sharpe(chosen) {
     var count = rows * chosen.length, out = [];
     for (var col = 0; col < n; col++) {
-      var sa = 0, sq = 0;
-      chosen.forEach(function (blk) { sa += sums[blk][col]; sq += squares[blk][col]; });
+      var sa = 0, sq = 0, lo = Infinity, hi = -Infinity;
+      chosen.forEach(function (blk) {
+        sa += sums[blk][col]; sq += squares[blk][col];
+        lo = Math.min(lo, lows[blk][col]); hi = Math.max(hi, highs[blk][col]);
+      });
       var mean = sa / count;
-      out.push((mean + shift[col]) / Math.sqrt((sq - count * mean * mean) / (count - 1)));
+      out.push(lo === hi ? NaN : (mean + shift[col]) / Math.sqrt((sq - count * mean * mean) / (count - 1)));
     }
     return out;
   }

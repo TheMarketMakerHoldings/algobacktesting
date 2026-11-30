@@ -93,9 +93,15 @@ def column_sharpe_ratios(returns: NDArray[np.float64]) -> NDArray[np.float64]:
     """Return the per-period Sharpe ratio of each column (mean / std with ddof=1).
 
     This is the default performance metric for
-    :func:`probability_of_backtest_overfitting`.
+    :func:`probability_of_backtest_overfitting`. A column that never changes has no Sharpe
+    ratio: NaN is returned for it.
     """
-    return np.asarray(returns.mean(axis=0) / returns.std(axis=0, ddof=1), dtype=np.float64)
+    values = np.asarray(returns, dtype=np.float64)
+    constant = values.max(axis=0) == values.min(axis=0)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        ratios = values.mean(axis=0) / values.std(axis=0, ddof=1)
+    # Rounding can leave a constant column a tiny standard deviation, hence a huge ratio.
+    return np.where(constant, np.nan, ratios)
 
 
 def average_ranks(values: NDArray[np.float64]) -> NDArray[np.float64]:
@@ -224,12 +230,15 @@ def _block_sharpe_evaluator(
     """Fast exact column Sharpe ratios for any union of blocks, from per-block sums.
 
     Data are centred on each column's overall mean first, so the sums of squares stay well
-    conditioned. The result equals ``column_sharpe_ratios`` on the joined rows.
+    conditioned. The result equals ``column_sharpe_ratios`` on the joined rows, including NaN
+    for a column that never changes there: that is read from each block's smallest and largest
+    value, because rounding can leave such a column a tiny variance and a huge ratio.
     """
     shift = blocks.mean(axis=(0, 1))
     centred = blocks - shift
     sums = centred.sum(axis=1)  # (S, N)
     squares = (centred**2).sum(axis=1)  # (S, N)
+    lows, highs = blocks.min(axis=1), blocks.max(axis=1)  # (S, N)
     rows_per_block = blocks.shape[1]
 
     def evaluate(chosen: tuple[int, ...]) -> NDArray[np.float64]:
@@ -238,7 +247,9 @@ def _block_sharpe_evaluator(
         mean_c = sums[idx].sum(axis=0) / count
         var = (squares[idx].sum(axis=0) - count * mean_c**2) / (count - 1)
         with np.errstate(divide="ignore", invalid="ignore"):
-            return np.asarray((mean_c + shift) / np.sqrt(var), dtype=np.float64)
+            ratios = (mean_c + shift) / np.sqrt(var)
+        constant = highs[idx].max(axis=0) == lows[idx].min(axis=0)
+        return np.where(constant, np.nan, ratios)
 
     return evaluate
 

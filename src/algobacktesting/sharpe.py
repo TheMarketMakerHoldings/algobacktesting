@@ -93,7 +93,8 @@ def return_stats(returns: ArrayLike) -> ReturnStats:
     n = x.size
     dev = x - x.mean()
     m2 = float(np.mean(dev**2))
-    if m2 == 0.0:
+    # Rounding the mean can leave identical returns a tiny variance, so compare them directly.
+    if m2 == 0.0 or x.max() == x.min():
         raise ValueError("returns have zero variance; the Sharpe ratio is undefined")
     std = math.sqrt(m2 * n / (n - 1))
     return ReturnStats(

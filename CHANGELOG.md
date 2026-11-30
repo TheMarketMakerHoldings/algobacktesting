@@ -25,6 +25,13 @@ All notable changes are listed here. The format follows
 
 ### Fixed
 
+- `probability_of_backtest_overfitting` and `column_sharpe_ratios`: a strategy that never
+  changes within a block selection is now always refused. Rounding could leave such a column
+  a variance near 1e-17 and a "Sharpe ratio" of 1e7 or more, which then won in-sample and set
+  the PBO. The check compares the smallest and largest value exactly; every other result is
+  unchanged. The website's port has the same fix.
+- `return_stats`: identical returns such as 21 times 0.3 are now always reported as zero
+  variance instead of sometimes giving a Sharpe ratio of 1e15.
 - A link to a section below the stop lab (such as `#builder`) landed several hundred pixels
   too high, because the lab grew above it once its example bars loaded. The page now returns
   to the linked section until the visitor scrolls, and in-page links glide only after the

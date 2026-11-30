@@ -49,6 +49,11 @@ BAD = [
     {"matrix": _matrix(40, 3, 0.0), "s": 3},  # odd number of periods
     {"matrix": _matrix(42, 3, 0.0), "s": 4},  # rows do not split evenly
     {"matrix": [[0.0, float(i)] for i in range(40)], "s": 4},  # a version that never changes
+    # A version stuck at 0.1 for the first half: rounding alone gave it a Sharpe ratio of 3e7.
+    {
+        "matrix": [[0.1 if i < 40 else float(i % 7), float(i % 5)] for i in range(80)],
+        "s": 8,
+    },
 ]
 DAILY = [
     {
@@ -122,6 +127,7 @@ def test_bad_input_is_refused(js: dict[str, Any]) -> None:
         "Need at least 2 versions to compare.",
         "The number of periods must be even.",
         "The rows must split into equal periods.",
+        "A version never changes within some periods, so it cannot be ranked there.",
         "A version never changes within some periods, so it cannot be ranked there.",
     ]
 

@@ -344,7 +344,15 @@ def test_annualize_round_trip(sr: float, ppy: int) -> None:
 
 
 @pytest.mark.parametrize(
-    "returns", [[], [0.01], [0.02, 0.02, 0.02], [0.01, float("nan")], [0.01, float("inf")]]
+    "returns",
+    [
+        [],
+        [0.01],
+        [0.02, 0.02, 0.02],
+        [0.3] * 21,  # rounding the mean left a tiny variance and a "Sharpe ratio" of 5e15
+        [0.01, float("nan")],
+        [0.01, float("inf")],
+    ],
 )
 def test_return_stats_rejects_bad_input(returns: list[float]) -> None:
     with pytest.raises(ValueError, match=r"at least 2|NaN|zero variance"):

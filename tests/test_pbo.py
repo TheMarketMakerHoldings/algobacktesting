@@ -285,6 +285,26 @@ def test_rejects_zero_variance_strategy() -> None:
         probability_of_backtest_overfitting(x, 4)
 
 
+@pytest.mark.parametrize("level", [0.0, 0.1, -0.3, 4.12])
+def test_rejects_strategy_that_is_flat_for_half_the_sample(level: float) -> None:
+    # Rounding can leave a constant column a variance near 1e-17 instead of zero. Before this
+    # was checked exactly, level 0.1 got a "Sharpe ratio" of 3e7, won in-sample and so set the
+    # PBO. Both the default path and the generic one must refuse it.
+    for seed in range(20):
+        x = np.random.default_rng(seed).normal(size=(80, 4))
+        x[:40, 2] = level
+        for metric in (None, column_sharpe_ratios):
+            with pytest.raises(ValueError, match="finite"):
+                probability_of_backtest_overfitting(x, 8, metric=metric)
+
+
+def test_column_sharpe_ratio_of_a_constant_column_is_nan() -> None:
+    x = np.column_stack([np.full(21, 0.3), np.arange(21.0)])
+    ratios = column_sharpe_ratios(x)
+    assert math.isnan(ratios[0])
+    assert ratios[1] == pytest.approx(10.0 / np.std(x[:, 1], ddof=1))
+
+
 def test_rejects_metric_with_wrong_shape() -> None:
     def bad_metric(rows: NDArray[np.float64]) -> NDArray[np.float64]:
         return np.zeros(1)

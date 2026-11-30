@@ -49,6 +49,7 @@ console.log(JSON.stringify({
   inv: cases.p.map(normInv),
   quick: cases.quick.map(quick),
   pasted: cases.pasted.map(pasted),
+  flat: cases.flat.map(function (c) { return statsFromTrades(Array(c[1]).fill(c[0])).sd; }),
 }));
 """
 
@@ -105,6 +106,7 @@ def _cases() -> dict[str, list[Any]]:
         "p": [1e-9, 1e-6, 1e-4, 0.01, 0.02425, 0.1, 0.3, 0.5, 0.7, 0.9, 0.97575, 0.999, 1 - 1e-9],
         "quick": quick,
         "pasted": pasted,
+        "flat": [[0.1, 10], [4.12, 17], [0.3, 21], [-104.12, 33], [1 / 3, 7]],
     }
 
 
@@ -168,6 +170,13 @@ def test_pasted_trades_match_library(js: tuple[dict[str, list[Any]], dict[str, l
         assert out[4] == pytest.approx(float(np.mean(np.array(values) > 0)))
         expected = edge_probability(stats.sharpe, stats.skew, stats.kurtosis, stats.n_obs, setups)
         assert out[5] == pytest.approx(expected, abs=1e-9)
+
+
+def test_identical_trades_have_no_spread(
+    js: tuple[dict[str, list[Any]], dict[str, list[Any]]],
+) -> None:
+    # 21 trades of 0.3 had a spread of 6e-17 from rounding, so the page called them proven.
+    assert js[1]["flat"] == [0, 0, 0, 0, 0]
 
 
 @pytest.mark.parametrize(
