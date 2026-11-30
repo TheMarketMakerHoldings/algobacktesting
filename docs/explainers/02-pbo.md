@@ -104,7 +104,11 @@ Two errors in the paper itself:
   the seasonal experiment.
 - **Costs and execution aren't modeled.** PBO only knows the returns you feed it.
 - **Strategies that never trade** have no defined Sharpe ratio in some chunks. The
-  function raises an error rather than guess.
+  function raises an error rather than guess. It compares each strategy's smallest and
+  largest value exactly, because rounding can leave a constant column such as 0.3, 0.3, ...
+  a tiny spread and so a Sharpe ratio in the millions. Version 0.1.0 missed that: with one of
+  five ordinary strategies set to 0.3 for half the sample, it reported a PBO of 0.10 where the
+  five untouched strategies give 0.53. The result is now an error.
 
 ## How to say it in an interview
 

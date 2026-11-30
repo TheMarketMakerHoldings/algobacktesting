@@ -3821,8 +3821,11 @@ function describeRule(rule) {
     }
     lines.push("<p>" + verdict + "</p>");
     if (now && view && view.values) {
-      lines.push("<p>At about your current stop (" + now.ticks + " ticks) the replay made " + money(now.mean, unit, 2, true) + " per trade; your file shows " +
-        money(view.stats.mean, view.unit, 2, true) + ". If those differ a lot, open Adjust the test and set the target and stop-to-entry to match how you actually trade.</p>");
+      // The file's average covers every trade in it, so it only compares when none was left out.
+      lines.push("<p>At about your current stop (" + now.ticks + " ticks) the replay made " + money(now.mean, unit, 2, true) + " per trade" + (own.left
+        ? ". Your file's own average isn't shown beside it, because it also covers the trades left out.</p>"
+        : "; your file shows " + money(view.stats.mean, view.unit, 2, true) +
+          ". If those differ a lot, open Adjust the test and set the target and stop-to-entry to match how you actually trade.</p>"));
     }
     out.innerHTML = lines.join("");
 
@@ -4628,7 +4631,10 @@ function describeRule(rule) {
   // A file dropped next to a drop area must not replace the page: the browser would open it
   // and everything loaded here would be gone.
   ["dragover", "drop"].forEach(function (type) {
-    window.addEventListener(type, function (ev) { ev.preventDefault(); });
+    window.addEventListener(type, function (ev) {
+      var types = ev.dataTransfer ? Array.prototype.slice.call(ev.dataTransfer.types || []) : [];
+      if (types.indexOf("Files") >= 0) ev.preventDefault(); // text dragged into a box still lands there
+    });
   });
   $("calc").addEventListener("input", function (ev) { if (ev.target.id !== "in-file") update(); });
   $("calc").addEventListener("change", function (ev) { if (ev.target.tagName === "SELECT" || ev.target.type === "checkbox") update(); });

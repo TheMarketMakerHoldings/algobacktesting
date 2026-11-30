@@ -98,7 +98,14 @@ The rules, all stated on the page:
   not say which came first, so the lab assumes the worse one.
 - **The entry bar can only stop a trade out**, unless the entry was at that bar's open: its
   earlier prices happened before the trade existed.
-- **Stops and targets fill at their exact price.** Real fills can be worse.
+- **Targets and stops fill at their exact price, except a stop that price jumps past.** If a
+  bar opens beyond the stop, nothing traded at the stop's price, so the trade fills at that
+  bar's open. Long from 20,026 with a 10-point stop: the stop sits at 20,016, but if the next
+  bar opens at 20,004.50 the loss is 21.50 points, not 10. Real fills can still be worse.
+- **Moving the stop to breakeven needs a price from after the entry.** A bar entered part-way
+  through can't trigger it.
+- **Each trade is valued as its own contract.** A file with MNQ and NQ trades uses $2 and $20 a
+  point; trades in another market than the bars are left out, and the lab says how many.
 - **Trades and bars are lined up by time.** If the two files use different clocks, the lab
   tries whole-hour shifts and keeps the one where most entry prices fall inside their bar.
 - **Continuous-contract prices are corrected.** TradingView's `NQ1!` and similar series are
@@ -205,7 +212,8 @@ plainly what it could not understand. There are four ways in:
   earlier time.
 - **Moving-average cross:** the close crosses its N-bar simple average, from one side to the
   other.
-- **The previous day's range:** a bar closes beyond the previous day's high or low.
+- **The previous day's range:** a bar closes beyond the previous day's high or low. Futures
+  reopen on Sunday evening, which belongs to Monday, so Monday's previous day is Friday.
 
 Each has a window for entries, a stop, an optional target, an optional move of the stop to the
 entry price, an exit time and a number of trades a day.
@@ -215,7 +223,8 @@ The rules that keep it honest:
 - **No price before it happened.** A signal is a bar's close; the trade enters at the next
   bar's open. A set-time entry fills at that bar's open.
 - **The stop lab's exits.** When one bar reaches both the stop and the target, the stop
-  counts; otherwise the trade closes at the exit time's bar close.
+  counts, and a stop that price jumps past fills at that bar's open; otherwise the trade
+  closes at the exit time's bar close.
 - **Every version counts.** Each different rule tested on a visit is one setup. Ten versions
   tried and the best one kept is judged as the best of ten, so tuning a rule to the past
   shows up as luck. Only the blanks a rule uses count: editing a hidden blank, the
