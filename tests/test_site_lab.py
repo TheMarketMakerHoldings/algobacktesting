@@ -80,7 +80,9 @@ def _replay(
             or times[j] - times[j - 1] > timedelta(minutes=30)
         ):
             break
-        _, high, low, _ = prices[j]
+        open_, high, low, _ = prices[j]
+        if j > start and side * (open_ - stop_price) < 0:
+            return side * (open_ - entry)  # the bar opened past the stop: filled at its open
         if (side > 0 and low <= stop_price) or (side < 0 and high >= stop_price):
             return side * (stop_price - entry)
         if target > 0 and (
@@ -155,6 +157,34 @@ CASES: list[tuple[str, list[list[float]], int, dict[str, Any], dict[str, Any]]] 
         0,
         {"side": 1, "entry": 100, "stop": 2, "target": 3, "breakeven": 1, "atOpen": True},
         {"points": 0, "exit": "stop", "index": 1},
+    ),
+    (
+        "price jumps past a long's stop: filled at the open, not at a price that never traded",
+        [[0, 100, 100.5, 99.5, 100], [MINUTE, 95, 96, 94, 95.5]],
+        0,
+        {"side": 1, "entry": 100, "stop": 2, "target": 2, "breakeven": 0, "atOpen": True},
+        {"points": -5, "exit": "stop", "index": 1},
+    ),
+    (
+        "price jumps past a short's stop",
+        [[0, 100, 100.5, 99.5, 100], [MINUTE, 103.5, 104, 99, 100]],
+        0,
+        {"side": -1, "entry": 100, "stop": 2, "target": 9, "breakeven": 0, "atOpen": True},
+        {"points": -3.5, "exit": "stop", "index": 1},
+    ),
+    (
+        "price jumps past a stop already moved to the entry",
+        [[0, 100, 101, 99.75, 101], [MINUTE, 99, 99.5, 98.5, 99]],
+        0,
+        {"side": 1, "entry": 100, "stop": 2, "target": 5, "breakeven": 1, "atOpen": True},
+        {"points": -1, "exit": "stop", "index": 1},
+    ),
+    (
+        "entry mid-bar: that bar's earlier high must not move the stop to the entry",
+        [[0, 100, 103, 99.5, 100], [MINUTE, 100, 100.5, 99.5, 100.25]],
+        0,
+        {"side": 1, "entry": 100, "stop": 2, "target": 9, "breakeven": 1, "atOpen": False},
+        {"points": 0.25, "exit": "time", "index": 1},
     ),
     (
         "short trade reaching its target",

@@ -25,7 +25,7 @@ import math
 import shutil
 import subprocess
 import tempfile
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -87,6 +87,8 @@ def _bracket(day: list[Bar], e: int, side: int, rule: Rule) -> tuple[float, int,
         if j > e and _minute(day[j]) > rule["exitAt"]:
             break
         bar = day[j]
+        if j > e and side * (bar["o"] - stop_px) < 0:
+            return side * (bar["o"] - entry), j, "stop"  # opened past the stop
         if (side > 0 and bar["l"] <= stop_px) or (side < 0 and bar["h"] >= stop_px):
             return side * (stop_px - entry), j, "stop"
         reached = bar["h"] >= entry + target if side > 0 else bar["l"] <= entry - target
@@ -154,6 +156,17 @@ def _signal(
     return None
 
 
+def _previous(days: list[list[Bar]]) -> list[Bar] | None:
+    """The last day before that is not just a Sunday evening (the start of Monday's trading)."""
+    full = [
+        day
+        for day in days
+        if datetime.fromtimestamp(day[0]["clock"] / 1000, tz=UTC).strftime("%w") != "0"
+        or _minute(day[0]) < 12 * 60
+    ]
+    return full[-1] if full else None
+
+
 def reference_trades(bars: list[Bar], rule: Rule) -> list[Trade]:
     days: list[list[Bar]] = []
     for bar in bars:
@@ -165,7 +178,7 @@ def reference_trades(bars: list[Bar], rule: Rule) -> list[Trade]:
     for d, day in enumerate(days):
         after, count = -1, 0
         while count < rule["maxPerDay"]:
-            sig = _signal(day, days[d - 1] if d else None, rule, after)
+            sig = _signal(day, _previous(days[:d]), rule, after)
             if sig is None:
                 break
             side, e = sig
@@ -289,6 +302,35 @@ CASES: list[tuple[str, list[Bar], Rule, list[Trade]]] = [
         ),
         _rule(**SMALL, entry="prior", until=600, exitAt=573, stopTicks=5, targetTicks=0),
         [(_clock("2026-05-05 09:32"), -1, 89, 87, "time", 2.0, 1.5, _clock("2026-05-05 09:33"))],
+    ),
+    (
+        # Friday ranged 90 to 110 and Sunday evening 99 to 101. Monday's 102 close is above
+        # Sunday's high but inside Friday's range, so there is no trade until 111 at 09:32.
+        "Monday's previous day is Friday, not Sunday evening",
+        _bars(
+            ("2026-05-01 09:30", 100, 110, 90, 100),
+            ("2026-05-03 18:00", 100, 101, 99, 100),
+            ("2026-05-04 09:30", 100, 102, 100, 102),
+            ("2026-05-04 09:31", 102, 103, 102, 103),
+            ("2026-05-04 09:32", 103, 111, 103, 111),
+            ("2026-05-04 09:33", 111, 113, 110, 112),
+        ),
+        _rule(**SMALL, entry="prior", until=600, stopTicks=5, targetTicks=2),
+        [(_clock("2026-05-04 09:33"), 1, 111, 113, "target", 2.0, 1.5, _clock("2026-05-04 09:33"))],
+    ),
+    (
+        # Long at 09:33's open, 103, with the stop at 100. 09:34 opens at 96, past the stop: the
+        # trade is closed there, 7 points down, not at 100 where nothing traded.
+        "a stop that price jumps past fills at the open",
+        _bars(
+            ("2026-05-04 09:30", 100, 101, 99, 100),
+            ("2026-05-04 09:31", 100, 102, 98, 101),
+            ("2026-05-04 09:32", 101, 103, 101, 103),
+            ("2026-05-04 09:33", 103, 104, 102, 103),
+            ("2026-05-04 09:34", 96, 97, 95, 96),
+        ),
+        _rule(**SMALL, rangeStart=570, rangeMinutes=2, until=600, stopTicks=3, targetTicks=9),
+        [(_clock("2026-05-04 09:33"), 1, 103, 96, "stop", -7.0, -7.5, _clock("2026-05-04 09:34"))],
     ),
     (
         # 2-bar average: closes 10, 10, 10, 12. At 09:32 the close equals its average (10), so

@@ -32,6 +32,29 @@ All notable changes are listed here. The format follows
   unchanged. The website's port has the same fix.
 - `return_stats`: identical returns such as 21 times 0.3 are now always reported as zero
   variance instead of sometimes giving a Sharpe ratio of 1e15.
+- Stop lab and strategy builder: a stop that price jumps past now fills at that bar's open.
+  It used to fill at the stop's own price, where nothing had traded, which made results too
+  good. In the stop lab, a bar entered part-way through no longer moves the stop to breakeven
+  because of prices from before the entry.
+- Strategy builder: loading the example bars set the contract to ES, and it stayed ES for the
+  user's own bars, so NQ rules were valued in ES dollars. Monday's "previous day" was Sunday
+  evening; it is now Friday.
+- Stop lab: a file with MNQ and NQ trades (or MES and ES) valued every trade as the first
+  one's contract; each now uses its own, and trades in other markets are left out and
+  reported. Fees already inside a net P&L column are charged in the replay too. Settings of
+  the example no longer carry over to the user's own bars.
+- Importer: day-first dates (25/06/2026 was read as a date in 2028), dotted dates, "9:31 PM"
+  in ISO dates, separate date and time columns in trades and bars, Unix timestamps
+  (TradingView's bar export), "0,125" (was 125), euro and pound results (were shown in
+  dollars), doubled carriage returns, a price column named Exit or Close (was read as a time),
+  and month-name dates (shifted by the reader's time zone).
+- Pasted results separated by commas without spaces are read as a list ("100,200,300" was
+  one trade of 100,200,300).
+- Timing: thinkorswim trades are grouped by entry; a file without times of day says so instead
+  of calling midnight the best hour. Chances just under 95% or 50% no longer round up to a
+  number the verdict next to them denies. Chart axis labels show quarter steps (12.5k was
+  13k). A saved strategy named "constructor" no longer vanishes. Dropping a file beside a drop
+  area no longer replaces the page.
 - A link to a section below the stop lab (such as `#builder`) landed several hundred pixels
   too high, because the lab grew above it once its example bars loaded. The page now returns
   to the linked section until the visitor scrolls, and in-page links glide only after the

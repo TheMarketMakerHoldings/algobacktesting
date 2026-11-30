@@ -84,6 +84,11 @@ def test_grouping_by_hour_and_weekday(js: dict[str, Any]) -> None:
     assert by_day == {"0": [10.0, -5.0, 7.0], "6": [3.0]}  # Monday is 0, Sunday 6
 
 
+def test_dates_without_times_are_not_hours(js: dict[str, Any]) -> None:
+    # A file of dates only put every trade at "00:00", reported as the best hour.
+    assert js["clocks"] == [False, True, False, False, False]
+
+
 def _dsr(values: list[float], trials: int) -> float:
     s = return_stats(values)
     return deflated_sharpe_ratio(
