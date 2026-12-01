@@ -31,6 +31,10 @@ All notable changes are listed here. The format follows
 - Website charts drawn as OHLC bars: running profit, and in the strategy builder and stop lab a price
   chart of every trade on its bars with its entry, exit, stop and target, to step through one by
   one. `tests/test_site_ohlc.py` checks each bar against the trades and prices it stands for.
+- Strategy builder: a bar file may hold several contracts, as a raw history download does. Each date
+  uses the contract that traded most on the date before; spreads and other markets are left out,
+  and a rule on the previous day's high or low skips the day the contract changes.
+  `tests/test_site_contracts.py` checks it against a separate Python version.
 - Website link-preview image redrawn from the new main image; the not-found page matches.
 - Website text rewritten to read as help rather than instructions, in the language of
   probability. The numbers, the caveats and the privacy statements are the same; no message now
@@ -38,6 +42,12 @@ All notable changes are listed here. The format follows
 
 ### Fixed
 
+- Strategy builder: the times in a rule were always read on the bar file's clock, so "9:30" on a file
+  in Chicago time meant an hour after the US stock open. When the file gives its UTC offset the times
+  are now New York time, daylight saving included, with a choice of the file's own clock and a line
+  saying which is in use. A file without an offset keeps its own clock, with a note when its bars
+  are busiest from another half hour. `tests/test_site_clock.py` checks the conversion, and every
+  rule on Chicago, UTC and New York versions of one market.
 - `probability_of_backtest_overfitting`: the fast Sharpe path lost precision when a column held
   an extreme value or a jump in level. A bad tick of 1e12 made a valid strategy refused, and a
   jump of 1e8 could change the in-sample winner. Squares are now split within and between

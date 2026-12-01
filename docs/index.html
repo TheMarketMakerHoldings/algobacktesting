@@ -314,6 +314,7 @@ main h1:focus, main h2:focus { outline: none; }
 .b-examples { font-size: 14px; color: var(--ink-2); line-height: 1.9; }
 #b-text { min-height: 96px; font: 400 16px/1.5 var(--sans); }
 .b-controls { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 0.8fr) auto; gap: 12px; align-items: end; }
+.b-controls.clocked { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 0.8fr) auto; }
 .b-results { display: flex; flex-direction: column; gap: 22px; margin-top: 22px; }
 .b-results > .card[hidden] { display: none; }
 .read-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
@@ -335,10 +336,10 @@ main h1:focus, main h2:focus { outline: none; }
 #b-versions .rule-cell { min-width: 280px; white-space: normal; text-align: left; font-size: 14px; color: var(--ink-2); }
 #b-versions tr.now th, #b-versions tr.now td { background: var(--tint); }
 @media (max-width: 760px) {
-  .b-controls { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .b-controls, .b-controls.clocked { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .headline.kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-@media (max-width: 480px) { .b-controls { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 480px) { .b-controls, .b-controls.clocked { grid-template-columns: minmax(0, 1fr); } }
 .lab-table th, .lab-table td { padding: 8px 10px; text-align: right; white-space: nowrap; }
 .lab-table thead th { font: 600 13px/1.3 var(--sans); color: var(--slate); border-bottom: 2px solid var(--line-2); }
 .lab-table tbody th { color: var(--navy); font-weight: 600; text-align: right; }
@@ -834,9 +835,11 @@ pre { margin: 0; padding: 18px 20px; overflow-x: auto; border-radius: 14px; back
           <p class="b-examples">Price bars: use the <button type="button" class="linkbtn inline" id="b-load-bars">example bars</button> or <label class="linkbtn inline">your own bar file<input type="file" id="b-in-bars" class="visually-hidden" accept=".csv,.txt,text/csv"></label> (one-minute bars work best; the stop lab uses the same file).</p>
           <div class="b-controls">
             <label class="field"><span>Contract</span><select id="b-instrument"></select></label>
+            <label class="field" id="b-clock-field" hidden><span>Times you write</span><select id="b-clock"><option value="ny">New York time</option><option value="file">The file's clock</option></select></label>
             <label class="field"><span>Fees per contract ($)</span><input type="number" id="b-fee" min="0" max="1000" step="0.01" value="4.12" inputmode="decimal"></label>
             <button type="button" class="pill main" id="b-run">Test strategy</button>
           </div>
+          <p class="note" id="b-clock-note" hidden></p>
           <p class="error" id="b-error" role="alert" hidden></p>
         </div>
       </div>
@@ -895,7 +898,7 @@ pre { margin: 0; padding: 18px 20px; overflow-x: auto; border-radius: 14px; back
       <details class="b-rules-note more"><summary>Execution assumptions</summary>
         <p>A signal is a bar's close; the trade enters at the next bar's open. A set time enters at that bar's open. One contract per trade.</p>
         <p>If one bar reaches both the stop and the target, the stop counts. A gapped stop fills at that bar's open.</p>
-        <p>Sunday evening counts as Monday, so Monday's previous day is Friday. Times follow your bar file's clock. Anything you leave out gets a default, marked as assumed.</p>
+        <p>Sunday evening counts as Monday, so Monday's previous day is Friday. When the bar file gives its UTC offset, the times you write are New York time unless you choose the file's clock. Otherwise they are the file's clock. Anything you leave out gets a default, marked as assumed.</p>
       </details>
     </div>
   </section>
@@ -2082,12 +2085,13 @@ function parseBars(text) {
       date: col(/^(date|tradedate|bardate)$/), clock: col(/^(time|bartime)$/),
       offset: col(/^(utc|utcoffset|offset|tz|timezone)$/),
       o: col(/^(open|o)$/), h: col(/^(high|h)$/), l: col(/^(low|l)$/), c: col(/^(close|c|last)$/),
-      symbol: col(/^(symbol|instrument|contract|ticker)$/)
+      symbol: col(/^(symbol|instrument|contract|ticker)$/), volume: col(/^(volume|vol|totalvolume)$/)
     };
     if ([found.time, found.o, found.h, found.l, found.c].every(function (k) { return k >= 0; })) { c = found; start = i + 1; }
   }
   if (!c) return null;
-  var limit = Math.max(c.time, c.date, c.clock, c.offset, c.o, c.h, c.l, c.c, c.symbol) + 1, bars = [], symbols = {};
+  if (c.symbol < 0) c.volume = -1; // volume only ever decides between contracts
+  var limit = Math.max(c.time, c.date, c.clock, c.offset, c.o, c.h, c.l, c.c, c.symbol, c.volume) + 1, bars = [], symbols = {};
   // Dates written day first (25/06/2026), as in trade files: the first date that can only be read
   // one way decides.
   var dateCol = c.date >= 0 ? c.date : c.time, order = 0;
@@ -2103,7 +2107,9 @@ function parseBars(text) {
     if (!isFinite(stamp.clock) || !isFinite(o) || !isFinite(h) || !isFinite(l) || !isFinite(cl)) continue;
     var sym = c.symbol >= 0 ? r[c.symbol] || "" : "";
     symbols[sym] = (symbols[sym] || 0) + 1;
-    bars.push({ clock: stamp.clock, utc: stamp.utc, o: o, h: h, l: l, c: cl, symbol: sym });
+    var bar = { clock: stamp.clock, utc: stamp.utc, o: o, h: h, l: l, c: cl, symbol: sym };
+    if (c.volume >= 0) bar.v = parseNumber(r[c.volume], delimiter);
+    bars.push(bar);
   }
   if (!bars.length) return null;
   bars.sort(function (a, b) { return a.clock - b.clock; });
@@ -2870,7 +2876,8 @@ function dailyMatrix(versions, days, s) {
 // against the example file's two strategies, which a separate script generated.
 //
 // Shared by every rule: a session is one calendar date of bars; times are minutes after
-// midnight on the bars' own clock (09:30 is 570). A signal is a bar's close, and the trade
+// midnight (09:30 is 570), in New York when `rule.newYork` is set and on the bars' own clock
+// otherwise. A signal is a bar's close, and the trade
 // enters at the next bar's open, so no rule uses a price before it happened. The "set time"
 // rule enters at the open of the bar starting at that time. Exits use the stop lab's bracket
 // (replayBracket): stop first when a bar reaches both, then the time exit at a bar's close.
@@ -2893,11 +2900,125 @@ function clockText(minute) {
   return (h < 10 ? "0" : "") + h + ":" + (m < 10 ? "0" : "") + m;
 }
 
+// The first Sunday on or after a date, at midnight UTC. Months count from 0, as in Date.UTC.
+function sundayFrom(year, month, day) {
+  var t = Date.UTC(year, month, day);
+  return t + (7 - new Date(t).getUTCDay()) % 7 * 86400000;
+}
+// New York's clock at a moment in UTC, written the way a file's own clock is. Daylight saving runs
+// from 2:00 on the second Sunday of March to 2:00 on the first Sunday of November (until 2006: first
+// Sunday of April to last Sunday of October). NaN before 1987, when the rule was another one.
+var NEW_YORK_YEARS = {};
+function newYorkClock(utc) {
+  var year = new Date(utc).getUTCFullYear();
+  if (!(year >= 1987)) return NaN;
+  var dst = NEW_YORK_YEARS[year] || (NEW_YORK_YEARS[year] = year >= 2007
+    ? [sundayFrom(year, 2, 8) + 7 * 3600000, sundayFrom(year, 10, 1) + 6 * 3600000]
+    : [sundayFrom(year, 3, 1) + 7 * 3600000, sundayFrom(year, 9, 25) + 6 * 3600000]);
+  return utc - (utc >= dst[0] && utc < dst[1] ? 4 : 5) * 3600000;
+}
+// Gives every bar New York's clock, if every bar says its UTC time. Returns how far the file's own
+// clock is ahead of New York, as [least, most] hours, or null when the file does not say.
+function addNewYork(bars) {
+  var lo = Infinity, hi = -Infinity, i, ahead;
+  for (i = 0; i < bars.length; i++) {
+    bars[i].ny = newYorkClock(bars[i].utc);
+    ahead = bars[i].clock - bars[i].ny;
+    if (!isFinite(ahead)) return null;
+    if (ahead < lo) lo = ahead;
+    if (ahead > hi) hi = ahead;
+  }
+  return bars.length ? [lo / 3600000, hi / 3600000] : null;
+}
+function barClock(bar, newYork) { return newYork ? bar.ny : bar.clock; }
+
+// The market a contract symbol belongs to: "NQU6", "MNQZ25", "/ESH26:XCME" and "ES 09-26" give the
+// letters before the month; anything else is its own market. "" for a spread between two contracts.
+function contractMarket(symbol) {
+  var s = String(symbol || "").toUpperCase().trim().replace(/^\//, ""), m;
+  if (/-\s*[A-Z]/.test(s)) return "";
+  if (/!$/.test(s)) return s; // a continuous contract: "NQ1!"
+  m = /^([A-Z0-9]{1,4}?)[FGHJKMNQUVXZ]\d{1,2}(?![A-Z0-9])/.exec(s) || /^([A-Z0-9]{1,4}) \d{2}-\d{2}$/.exec(s);
+  return m ? m[1] : s;
+}
+// One run of bars from a file that holds several symbols: the market with the most bars, and of its
+// contracts, on each date, the one with the most volume on the date before (bars, if the file has no
+// volume; the first date goes by its own). No price adjustment: prices are the ones that traded.
+// Returns { bars, market, contracts (in order of use), others (markets left out) }, or null when
+// there is nothing to choose between.
+function frontMonth(bars, newYork) {
+  var counts = {}, markets = {}, i, k;
+  for (i = 0; i < bars.length; i++) counts[bars[i].symbol] = (counts[bars[i].symbol] || 0) + 1;
+  var names = Object.keys(counts).filter(contractMarket);
+  if (!names.length || Object.keys(counts).length < 2) return null;
+  names.forEach(function (n) { markets[contractMarket(n)] = (markets[contractMarket(n)] || 0) + counts[n]; });
+  var market = Object.keys(markets).reduce(function (a, b) { return markets[b] > markets[a] ? b : a; });
+  if ((counts[""] || 0) >= markets[market]) return null; // most bars name no symbol
+  var mine = {}, size = 0, days = [], byDay = {}, measured = false;
+  names.forEach(function (n) { if (contractMarket(n) === market) { mine[n] = true; size++; } });
+  var list = bars.filter(function (b) { return mine[b.symbol] === true; }), used = [];
+  if (size > 1) {
+    for (i = 0; i < list.length && !measured; i++) measured = list[i].v > 0;
+    list.forEach(function (b) {
+      var d = dayOf(barClock(b, newYork)), day = byDay[d];
+      if (!day) { day = byDay[d] = { day: d, sum: {}, front: "" }; days.push(day); }
+      day.sum[b.symbol] = (day.sum[b.symbol] || 0) + (measured ? (b.v > 0 ? b.v : 0) : 1);
+    });
+    days.sort(function (a, b) { return a.day - b.day; });
+    for (k = 0; k < days.length; k++) {
+      var before = days[k ? k - 1 : 0].sum, today = days[k].sum, last = k ? days[k - 1].front : "", best = "";
+      Object.keys(today).forEach(function (n) {
+        var gain = best ? (before[n] || 0) - (before[best] || 0) : 1;
+        if (gain > 0 || (gain === 0 && (n === last || (best !== last && today[n] > today[best])))) best = n;
+      });
+      days[k].front = best;
+      if (used.indexOf(best) < 0) used.push(best);
+    }
+    list = list.filter(function (b) { return byDay[dayOf(barClock(b, newYork))].front === b.symbol; });
+  } else {
+    used = Object.keys(mine);
+  }
+  return { bars: list, market: market, contracts: used, others: Object.keys(markets).filter(function (m) { return m !== market; }) };
+}
+
+// Where the US stock open seems to sit on the bars' own clock: the half hour from which bars are
+// suddenly much wider than in the hour before it. Only for bars of 15 minutes or less that cover at
+// least 10 days; NaN when no half hour stands out. A hint for files that do not say their time zone.
+function openingMinute(bars, barMs) {
+  if (!(barMs <= 900000) || !bars.length) return NaN;
+  var by = {}, days = 0, last = NaN, i, m, d;
+  for (i = 0; i < bars.length; i++) {
+    d = dayOf(bars[i].clock);
+    if (d !== last) { days++; last = d; }
+    m = minuteOfDay(bars[i].clock);
+    (by[m] = by[m] || []).push(bars[i].h - bars[i].l);
+  }
+  if (days < 10) return NaN;
+  function typical(from, to) {
+    var sum = 0, n = 0;
+    for (var k = from; k < to; k++) {
+      var list = by[(k + 1440) % 1440];
+      if (!list || list.length < 10) continue;
+      list.sort(function (a, b) { return a - b; });
+      sum += list[list.length >> 1];
+      n++;
+    }
+    return n ? sum / n : NaN;
+  }
+  var best = NaN, top = 0, second = 0;
+  for (m = 30; m < 1440; m += 60) {
+    var jump = typical(m, m + 15) / typical(m - 60, m);
+    if (!(jump > 0)) continue;
+    if (jump > top) { second = top; top = jump; best = m; } else if (jump > second) second = jump;
+  }
+  return top >= 1.6 && top >= 1.25 * second ? best : NaN;
+}
+
 // [start, end) index ranges of bars that share a calendar date. Bars must be sorted by time.
-function sessionsOf(bars) {
+function sessionsOf(bars, newYork) {
   var out = [], start = 0;
   for (var i = 1; i <= bars.length; i++) {
-    if (i === bars.length || dayOf(bars[i].clock) !== dayOf(bars[start].clock)) {
+    if (i === bars.length || dayOf(barClock(bars[i], newYork)) !== dayOf(barClock(bars[start], newYork))) {
       out.push({ start: start, end: i });
       start = i;
     }
@@ -2908,9 +3029,9 @@ function sessionsOf(bars) {
 // The previous day of session n, or null. Futures reopen on Sunday evening, which is the start of
 // Monday's trading: a Sunday with bars only from noon on is not a day of its own, so Monday's
 // previous day is Friday.
-function previousDay(bars, sessions, n) {
+function previousDay(bars, sessions, n, newYork) {
   for (var k = n - 1; k >= 0; k--) {
-    var clock = bars[sessions[k].start].clock;
+    var clock = barClock(bars[sessions[k].start], newYork);
     if (new Date(clock).getUTCDay() !== 0 || minuteOfDay(clock) < 720) return sessions[k];
   }
   return null;
@@ -2943,7 +3064,7 @@ function ruleProblem(rule) {
 // The next signal in one session at a bar after index `after`: { side, entryIndex }, or null.
 function nextSignal(bars, s, prev, rule, after) {
   var k, from = Math.max(s.start, after + 1);
-  function minute(i) { return minuteOfDay(bars[i].clock); }
+  function minute(i) { return minuteOfDay(barClock(bars[i], rule.newYork)); }
   function allows(side) { return rule.side === "both" || (side > 0 ? rule.side === "long" : rule.side === "short"); }
   function enterNext(k, side) {
     // Enter at the next bar's open, if that bar is in the session and before the exit time.
@@ -3002,10 +3123,14 @@ function nextSignal(bars, s, prev, rule, after) {
 
 // Every trade the rule takes on the bars, in time order.
 function buildTrades(bars, rule) {
-  var sessions = sessionsOf(bars), times = bars.map(function (b) { return b.clock; }), trades = [];
+  var ny = rule.newYork, sessions = sessionsOf(bars, ny), times = bars.map(function (b) { return barClock(b, ny); }), trades = [];
   var tick = rule.tick, point = rule.point;
   sessions.forEach(function (s, n) {
-    var prev = previousDay(bars, sessions, n), after = s.start - 1, count = 0, endTime = dayOf(bars[s.start].clock) * 86400000 + rule.exitAt * 60000;
+    // Two contracts of one market trade at different prices, so on the day a file moves from one to
+    // the next there is no previous day's high or low to break.
+    var prev = previousDay(bars, sessions, n, ny);
+    if (prev && bars[prev.end - 1].symbol !== bars[s.start].symbol) prev = null;
+    var after = s.start - 1, count = 0, endTime = dayOf(times[s.start]) * 86400000 + rule.exitAt * 60000;
     while (count < rule.maxPerDay) {
       var sig = nextSignal(bars, s, prev, rule, after);
       if (!sig) break;
@@ -3018,7 +3143,7 @@ function buildTrades(bars, rule) {
       trades.push({
         entryIndex: e, exitIndex: r.index, side: sig.side, entryPrice: entry, exitPrice: entry + sig.side * r.points,
         exit: r.exit, before: gross, pnl: Math.round((gross - rule.fee) * 1e8) / 1e8,
-        entryTime: bars[e].clock, exitTime: bars[r.index].clock
+        entryTime: times[e], exitTime: times[r.index]
       });
       count++;
       after = r.index;
@@ -3028,12 +3153,13 @@ function buildTrades(bars, rule) {
 }
 
 // What makes two rules different versions: only the blanks the chosen entry uses, so editing
-// a blank that is hidden, the instrument or the fee does not count as another version tried.
+// a blank that is hidden, the instrument or the fee does not count as another version tried. The
+// same times on another clock are another version.
 function ruleKey(rule) {
   var keys = { orb: ["rangeStart", "rangeMinutes", "until"], time: ["at"], ma: ["maBars", "from", "until"], prior: ["from", "until"] }[rule.entry] || [];
   if (rule.entry === "time" && (rule.side === "with" || rule.side === "against")) keys = keys.concat(["from"]);
   keys = ["entry", "side"].concat(keys, ["exitAt", "stopTicks", "targetTicks", "breakevenTicks", "maxPerDay"]);
-  return keys.map(function (k) { return k + "=" + rule[k]; }).join("&");
+  return keys.map(function (k) { return k + "=" + rule[k]; }).join("&") + (rule.newYork ? "&clock=ny" : "");
 }
 
 // "9:30", "9:30am", "2 pm", "14:00", "9.30" -> minutes after midnight, else NaN. Without am or
@@ -3186,7 +3312,7 @@ function describeRule(rule) {
         : "when a bar closes beyond the previous day's high or low, " + clockText(rule.from) + " to " + clockText(rule.until);
   return side + " " + when + "; stop " + rule.stopTicks + ", target " + (rule.targetTicks || "none") +
     (rule.breakevenTicks ? ", breakeven at " + rule.breakevenTicks : "") + " (ticks); out by " + clockText(rule.exitAt) +
-    (rule.maxPerDay > 1 ? "; up to " + rule.maxPerDay + " trades a day" : "") + ".";
+    (rule.maxPerDay > 1 ? "; up to " + rule.maxPerDay + " trades a day" : "") + (rule.newYork ? "; New York time." : ".");
 }
 /* build:end */
 
@@ -3716,11 +3842,13 @@ function describeRule(rule) {
   function loadBars(text, name, isExample) {
     var parsed = parseBars(text);
     if (!parsed) { lab = { name: name, error: "No bars found in " + name + ". It needs a time column and open, high, low and close columns." }; barsChanged(); return; }
-    var symbols = Object.keys(parsed.symbols).filter(function (s) { return s && s.indexOf("-") < 0; });
-    if (symbols.length > 1) {
-      var top = symbols.sort(function (a, b) { return parsed.symbols[b] - parsed.symbols[a]; })[0];
-      parsed.bars = parsed.bars.filter(function (b) { return b.symbol === top; });
-      parsed.note = "Several contracts in this file; using " + top + ".";
+    parsed.ahead = addNewYork(parsed.bars);
+    var front = frontMonth(parsed.bars, !!parsed.ahead), joined = front ? front.contracts : [];
+    if (front) {
+      parsed.bars = front.bars;
+      parsed.joined = joined.length > 1;
+      parsed.note = (joined.length > 1 ? "contracts " + joined[0] + " to " + joined[joined.length - 1] + ", each day the one that traded most the day before" : "using " + (joined[0] || "one symbol")) +
+        (front.others.length ? "; left out: " + front.others.slice(0, 4).join(", ") + (front.others.length > 4 ? " and more" : "") : "");
     }
     lab = { name: name, parsed: parsed, example: !!isExample };
     labExampleSettings();
@@ -3935,6 +4063,31 @@ function describeRule(rule) {
     if (!lab || !lab.parsed) return "";
     return lab.example ? "ES" : instrumentRoot(lab.parsed.bars[0].symbol) || instrumentFromName(lab.name);
   }
+  // Whether the file says its UTC offset and runs on another clock than New York's. A file joined
+  // from several contracts changes contract at midnight in New York, so it keeps New York time.
+  function otherClock() { return !!(lab && lab.parsed && lab.parsed.ahead && (lab.parsed.ahead[0] || lab.parsed.ahead[1])); }
+  function clockChoice() { return otherClock() && !lab.parsed.joined; }
+  function builderNewYork() { return otherClock() && (lab.parsed.joined || $("b-clock").value === "ny"); }
+  function hourText(m) { return Math.floor(m / 60) + ":" + clockText(m).slice(-2); }
+  // One line on which clock the rule's times are on, so 9:30 is never an hour off unnoticed.
+  function builderClock() {
+    var note = $("b-clock-note"), choice = clockChoice(), text = "";
+    $("b-clock-field").hidden = !choice;
+    $("b-clock-field").parentNode.classList.toggle("clocked", choice);
+    if (otherClock()) {
+      var a = lab.parsed.ahead, ny = builderNewYork(), fixed = a[0] === a[1], h = Math.abs(a[0]);
+      var there = fixed ? hourText(((570 + a[0] * 60) % 1440 + 1440) % 1440) : "";
+      var gap = fixed ? (h === 1 ? "1 hour" : (Math.round(h * 100) / 100) + " hours") + (a[0] < 0 ? " behind" : " ahead of") + " New York" : "";
+      text = ny
+        ? "9:30 here means 9:30 in New York, the US stock open. " + (fixed ? "Your file's clock is " + gap + ", so that is its " + there + " bar." : "It is worked out from the UTC times in your file, daylight saving included.")
+        : fixed ? "9:30 here means 9:30 on your file's clock, which is " + gap + ". The US stock open is " + there + " on it." : "9:30 here means 9:30 on your file's clock, which is not a fixed number of hours from New York.";
+    } else if (lab && lab.parsed && !lab.parsed.ahead && /^(ES|NQ|YM|RTY)$/.test(marketOf(barsContract()))) {
+      var open = openingMinute(lab.parsed.bars, lab.parsed.barMs);
+      if (isFinite(open) && open !== 570) text = "Your file doesn't say its time zone, and its bars are busiest from " + hourText(open) + ". The US stock open, 9:30 in New York, is probably " + hourText(open) + " on this file's clock, so write times the way the file does.";
+    }
+    note.textContent = text;
+    note.hidden = !text;
+  }
   function builderRule() {
     var entry = $("b-entry").value, pick = $("b-instrument").value, root = pick;
     if (pick === "auto") root = barsContract();
@@ -3946,7 +4099,7 @@ function describeRule(rule) {
       from: parseClock($(entry === "time" ? "b-move-from" : "b-from").value), until: parseClock($("b-until").value),
       maBars: int("b-ma"), exitAt: parseClock($("b-exit").value), stopTicks: int("b-stop"), targetTicks: int("b-target"),
       breakevenTicks: int("b-be"), maxPerDay: int("b-max"), tick: spec.tick, point: spec.point,
-      fee: $("b-fee").value === "" ? NaN : +$("b-fee").value
+      fee: $("b-fee").value === "" ? NaN : +$("b-fee").value, newYork: builderNewYork()
     };
   }
 
@@ -3958,7 +4111,7 @@ function describeRule(rule) {
     if (lab && lab.parsed) {
       var bars = lab.parsed.bars;
       line.textContent = "Bars: " + lab.name + " · " + whole(bars.length) + " bars · " + date(bars[0].clock) + " to " + date(bars[bars.length - 1].clock) +
-        (lab.example ? " · made-up example" : "");
+        (lab.example ? " · made-up example" : "") + (lab.parsed.note ? " · " + lab.parsed.note : "");
     } else {
       line.textContent = lab && lab.error ? "Bar file not read" : "No bars loaded";
     }
@@ -3966,6 +4119,7 @@ function describeRule(rule) {
     $("b-error").hidden = !(lab && lab.error);
     $("b-reply").hidden = true;
     builderLast = null;
+    builderClock();
     // An example picked before any bars were loaded runs as soon as they arrive.
     if (builderVersions.length) renderPbo(); // new bars: only versions tested on them can be compared
     if (builderPending && lab && lab.parsed) { builderPending = false; askBuilder(); }
@@ -4023,7 +4177,7 @@ function describeRule(rule) {
     err.hidden = true;
     var bars = lab.parsed.bars, trades = buildTrades(bars, rule), n = trades.length, key = ruleKey(rule);
     builderTried[key] = true;
-    var res = { rule: rule, key: key, trades: trades, n: n, sentence: describeRule(rule), tried: Object.keys(builderTried).length, fee: rule.fee, days: sessionsOf(bars).length };
+    var res = { rule: rule, key: key, trades: trades, n: n, sentence: describeRule(rule), tried: Object.keys(builderTried).length, fee: rule.fee, days: sessionsOf(bars, rule.newYork).length };
     if (n >= 2) {
       var values = trades.map(function (t) { return t.pnl; }), before = trades.map(function (t) { return t.before; });
       res.stats = statsFromTrades(values);
@@ -4100,7 +4254,7 @@ function describeRule(rule) {
     setTradeChart("b", r.trades.map(function (t) {
       return { from: t.entryIndex, to: t.exitIndex, side: t.side, entry: t.entryPrice, exit: t.exitPrice, pnl: t.pnl, how: { stop: "stopped", target: "target hit", time: "closed on time" }[t.exit],
         stop: t.entryPrice - t.side * r.rule.stopTicks * k, target: r.rule.targetTicks > 0 ? t.entryPrice + t.side * r.rule.targetTicks * k : NaN };
-    }), lab.parsed.bars, tickDecimals(k));
+    }), lab.parsed.bars, tickDecimals(k), r.rule.newYork);
   }
 
   // A small running-profit line for the reply card. Only numbers go into the markup.
@@ -4120,8 +4274,8 @@ function describeRule(rule) {
   // Two of them, "b" in the builder and "lab" in the stop lab. A trade is the bars it opened and
   // closed on, its side and prices, and the stop and target if it had them.
   var tradeCharts = { b: null, lab: null };
-  function setTradeChart(id, trades, bars, decimals) {
-    tradeCharts[id] = trades && trades.length ? { trades: trades, bars: bars, at: trades.length - 1, decimals: decimals } : null;
+  function setTradeChart(id, trades, bars, decimals, newYork) {
+    tradeCharts[id] = trades && trades.length ? { trades: trades, bars: bars, at: trades.length - 1, decimals: decimals, newYork: newYork } : null;
     $(id + "-chart").hidden = !tradeCharts[id];
     if (tradeCharts[id]) showTrade(id, 0);
   }
@@ -4149,7 +4303,7 @@ function describeRule(rule) {
       parts.push('<line class="gridline" x1="' + l + '" x2="' + (W - r) + '" y1="' + y(p).toFixed(1) + '" y2="' + y(p).toFixed(1) + '"/><text class="tick" x="' + (W - r + 8) + '" y="' + (y(p) + 4).toFixed(1) + '">' + price(p) + "</text>");
     }
     var every = Math.max(1, Math.floor(list.length / (narrow ? 3 : 6)));
-    for (q = Math.floor(every / 2); q < list.length; q += every) parts.push('<text class="tick" text-anchor="middle" x="' + px(q).toFixed(1) + '" y="' + (H - 9) + '">' + clockText(minuteOfDay(list[q].clock)) + "</text>");
+    for (q = Math.floor(every / 2); q < list.length; q += every) parts.push('<text class="tick" text-anchor="middle" x="' + px(q).toFixed(1) + '" y="' + (H - 9) + '">' + clockText(minuteOfDay(barClock(bars[list[q].from], t.newYork))) + "</text>");
     function level(value, cls) {
       if (isFinite(value)) parts.push('<line class="level ' + cls + '" x1="' + xe.toFixed(1) + '" x2="' + Math.max(xx, xe + 40).toFixed(1) + '" y1="' + y(value).toFixed(1) + '" y2="' + y(value).toFixed(1) + '"/>');
     }
@@ -4162,7 +4316,7 @@ function describeRule(rule) {
     if (isFinite(tr.exit)) parts.push('<rect class="leave" x="' + (xx - 6).toFixed(1) + '" y="' + (y(tr.exit) - 6).toFixed(1) + '" width="12" height="12"/>');
     svg.innerHTML = parts.join("");
     var result = isFinite(tr.pnl) ? " · " + money(tr.pnl, "$", 2, true) : "";
-    $(id + "-chart-title").textContent = "Trade " + whole(t.at + 1) + " of " + whole(t.trades.length) + " · " + date(bars[tr.from].clock) + " · " + (tr.side > 0 ? "Long" : "Short") + " " + price(tr.entry) +
+    $(id + "-chart-title").textContent = "Trade " + whole(t.at + 1) + " of " + whole(t.trades.length) + " · " + date(barClock(bars[tr.from], t.newYork)) + " · " + (tr.side > 0 ? "Long" : "Short") + " " + price(tr.entry) +
       (isFinite(tr.exit) ? " to " + price(tr.exit) : "") + (tr.how ? " · " + tr.how : "") + result;
     svg.setAttribute("aria-label", $(id + "-chart-title").textContent + ". Price bars around the trade, with its entry and exit marked.");
   }
@@ -4171,7 +4325,7 @@ function describeRule(rule) {
   var builderVersions = [];
   function barsKey() {
     var bars = lab && lab.parsed ? lab.parsed.bars : null;
-    return bars ? lab.name + "|" + bars.length + "|" + bars[0].clock : "";
+    return bars ? lab.name + "|" + bars.length + "|" + bars[0].clock + (builderNewYork() ? "|ny" : "") : "";
   }
 
   // How likely the best version is overfit: the library's PBO check on each version's daily
@@ -4189,10 +4343,10 @@ function describeRule(rule) {
     if (!bars) return;
     var usable = builderVersions.filter(function (v) { return v.barsKey === key && v.n >= 10; });
     if (usable.length < 2) {
-      para("Once you've tested 2 versions on these bars, with 10 or more trades each, you'll see how likely your best version is overfit.", "", "note");
+      para("Once you've tested 2 versions on these bars" + (clockChoice() ? " and this clock" : "") + ", with 10 or more trades each, you'll see how likely your best version is overfit.", "", "note");
       return;
     }
-    var days = sessionsOf(bars).map(function (s) { return dayOf(bars[s.start].clock); }), s = pboPeriods(days.length);
+    var ny = builderNewYork(), days = sessionsOf(bars, ny).map(function (s) { return dayOf(barClock(bars[s.start], ny)); }), s = pboPeriods(days.length);
     if (!s) { para("These bars cover " + days.length + " days; the overfit check needs at least 20.", "", "note"); return; }
     var dm = dailyMatrix(usable.map(function (v) { return v.daily; }), days, s), res = pboCSCV(dm.matrix, s);
     if (res.error) { para("The overfit check could not run on these versions: " + res.error, "", "note"); return; }
@@ -4877,6 +5031,13 @@ function describeRule(rule) {
   $("b-side").addEventListener("change", builderShape);
   $("b-run").addEventListener("click", askBuilder);
   $("b-rerun").addEventListener("click", function () { testRule(); });
+  // Another clock is another set of trades, so a result made on the old one goes.
+  $("b-clock").addEventListener("change", function () {
+    $("b-reply").hidden = true;
+    builderLast = null;
+    builderClock();
+    if (builderVersions.length) renderPbo();
+  });
   // Enter sends, as in a chat; Shift+Enter starts a new line.
   $("b-text").addEventListener("keydown", function (ev) {
     if (ev.key === "Enter" && !ev.shiftKey) { ev.preventDefault(); askBuilder(); }

@@ -242,6 +242,17 @@ The rules that keep it honest:
   shows up as selection bias. Only the blanks a rule uses count: editing a hidden blank, the
   instrument or the fee is not a new version.
 
+- **The clock is stated.** "9:30" means nothing until it is on a clock: in a Chicago-time file the
+  US stock open is the 8:30 bar. When the bar file gives its UTC offset, the builder converts each
+  bar to New York time by the US daylight saving rules, says so, and offers the file's own clock
+  instead. The two clocks give different trades, so they count as different versions. A file
+  without an offset keeps its own clock; if its bars are suddenly widest from another half hour,
+  the page says the open is probably there.
+- **One contract at a time.** A raw history download holds every listed contract. Each date uses the
+  contract that traded most on the date before, so the choice never looks ahead. Prices are not
+  adjusted, so on the day the contract changes a rule on the previous day's high or low has no
+  level to use and does not trade.
+
 The trades can then go into the check, with fees, breakevens, the equity curve, the
 simulator and timing, and the check's setups count starts at the versions tested.
 
@@ -250,6 +261,11 @@ a random market with missing bars, short days and late starts (14 rules, over 40
 Small cases are worked out by hand. On the example bars the builder takes all 151 of the
 example's opening-range trades and all its 10:30 fade trades at the same prices for the
 same results. Those trades were made by `docs/build_example.py`, written separately.
+
+The clock is checked against the US daylight saving dates and, where the machine has one, a time
+zone database; all 14 rules take the same trades on one market written in Chicago, UTC and New
+York time. The choice of contract matches a separate Python version on a made-up download with
+two changes of contract, spreads and a second market.
 
 ### Is the best version overfit?
 
