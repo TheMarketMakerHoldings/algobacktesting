@@ -16,6 +16,7 @@ digit for digit. What we test instead:
 from __future__ import annotations
 
 import math
+from fractions import Fraction
 
 import numpy as np
 import pytest
@@ -233,6 +234,45 @@ def test_fast_sharpe_path_matches_generic_metric() -> None:
     assert np.allclose(fast.is_performance, generic.is_performance, rtol=1e-10, atol=1e-12)
     assert np.allclose(fast.oos_performance, generic.oos_performance, rtol=1e-10, atol=1e-12)
     assert np.array_equal(fast.logits, generic.logits)
+
+
+def _exact_sharpe_ratios(rows: NDArray[np.float64]) -> NDArray[np.float64]:
+    """Column Sharpe ratios in exact rational arithmetic: no rounding until the last step."""
+    out = []
+    for column in rows.T:
+        values = [Fraction(float(v)) for v in column]
+        mean = sum(values) / len(values)
+        variance = sum((v - mean) ** 2 for v in values) / (len(values) - 1)
+        out.append(float(mean) / math.sqrt(float(variance)))
+    return np.array(out)
+
+
+def _hard_matrix(kind: str) -> NDArray[np.float64]:
+    x = np.random.default_rng(20261130).normal(size=(64, 4))
+    if kind == "bad tick":  # one wrong print in an otherwise ordinary column
+        x[0, 2] = 1e12
+    elif kind == "jump in level":
+        x[:32] += 1e8
+    elif kind == "almost flat for half":  # 0.3 plus noise of 1e-8, then an ordinary half
+        x[32:, 3] *= 100
+        x[:32, 3] = 0.3 + x[:32, 3] * 1e-8
+    return x
+
+
+@pytest.mark.parametrize("kind", ["ordinary", "bad tick", "jump in level", "almost flat for half"])
+def test_fast_sharpe_path_keeps_its_precision(kind: str) -> None:
+    # Summing squares about one overall mean and subtracting lost every digit here: the bad tick
+    # made a valid column NaN (refused), the jump picked another in-sample winner and the almost
+    # flat column's ratio was 60% off. Splitting the squares within and between blocks does not.
+    # Tolerance: values up to 1e8 times their own spread leave double precision (2.2e-16) about
+    # 2e-8 of a ratio; 1e-7 allows a few times that.
+    x = _hard_matrix(kind)
+    fast = probability_of_backtest_overfitting(x, 8)
+    exact = probability_of_backtest_overfitting(x, 8, metric=_exact_sharpe_ratios)
+    assert fast.pbo == exact.pbo
+    assert np.array_equal(fast.logits, exact.logits)
+    assert np.allclose(fast.is_performance, exact.is_performance, rtol=1e-7, atol=0)
+    assert np.allclose(fast.oos_performance, exact.oos_performance, rtol=1e-7, atol=1e-12)
 
 
 def test_degradation_regression_and_loss_probability() -> None:

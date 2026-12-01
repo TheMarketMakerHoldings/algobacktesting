@@ -227,27 +227,32 @@ def probability_of_backtest_overfitting(
 def _block_sharpe_evaluator(
     blocks: NDArray[np.float64],
 ) -> Callable[[tuple[int, ...]], NDArray[np.float64]]:
-    """Fast exact column Sharpe ratios for any union of blocks, from per-block sums.
+    """Fast column Sharpe ratios for any union of blocks, without re-reading the rows.
 
-    Data are centred on each column's overall mean first, so the sums of squares stay well
-    conditioned. The result equals ``column_sharpe_ratios`` on the joined rows, including NaN
-    for a column that never changes there: that is read from each block's smallest and largest
-    value, because rounding can leave such a column a tiny variance and a huge ratio.
+    The sum of squares about the joined mean splits into the part inside each block and the
+    part between the blocks' means (the analysis-of-variance identity)::
+
+        sum (x - mean)^2 = sum_b sum_(x in b) (x - mean_b)^2 + rows * sum_b (mean_b - mean)^2
+
+    Every term is positive, so nothing large cancels: a bad tick or a jump in level in one
+    block cannot spoil the variance of the blocks around it. The result equals
+    ``column_sharpe_ratios`` on the joined rows up to rounding, including NaN for a column that
+    never changes there: that is read from each block's smallest and largest value, because
+    rounding can leave such a column a tiny variance and a huge ratio.
     """
-    shift = blocks.mean(axis=(0, 1))
-    centred = blocks - shift
-    sums = centred.sum(axis=1)  # (S, N)
-    squares = (centred**2).sum(axis=1)  # (S, N)
+    means = blocks.mean(axis=1)  # (S, N)
+    within = ((blocks - means[:, np.newaxis, :]) ** 2).sum(axis=1)  # (S, N)
     lows, highs = blocks.min(axis=1), blocks.max(axis=1)  # (S, N)
     rows_per_block = blocks.shape[1]
 
     def evaluate(chosen: tuple[int, ...]) -> NDArray[np.float64]:
         idx = list(chosen)
         count = rows_per_block * len(idx)
-        mean_c = sums[idx].sum(axis=0) / count
-        var = (squares[idx].sum(axis=0) - count * mean_c**2) / (count - 1)
+        mean = means[idx].mean(axis=0)
+        between = rows_per_block * ((means[idx] - mean) ** 2).sum(axis=0)
+        var = (within[idx].sum(axis=0) + between) / (count - 1)
         with np.errstate(divide="ignore", invalid="ignore"):
-            ratios = (mean_c + shift) / np.sqrt(var)
+            ratios = mean / np.sqrt(var)
         constant = highs[idx].max(axis=0) == lows[idx].min(axis=0)
         return np.where(constant, np.nan, ratios)
 
