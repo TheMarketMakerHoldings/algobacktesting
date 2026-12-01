@@ -6,6 +6,8 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-01
+
 ### Added
 
 - Overfitting check in the strategy builder: once two or more versions have been tested on

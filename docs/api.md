@@ -3,7 +3,7 @@
 Generated from the docstrings by `docs/build_api.py`. Do not edit by hand.
 Each function's full docstring cites the equation and page it implements.
 
-Version 0.1.0. Everything below is importable from
+Version 0.1.1. Everything below is importable from
 `algobacktesting` directly.
 
 ## Is this Sharpe ratio real?

@@ -1,6 +1,6 @@
 [project]
 name = "algobacktesting"
-version = "0.1.0"
+version = "0.1.1"
 description = "Is your backtest real? Deflated Sharpe Ratio, Probability of Backtest Overfitting, and purged cross-validation for trading research."
 readme = "README.md"
 license = "MIT"
