@@ -44,6 +44,11 @@ tbody th, td { color: var(--ink); font-weight: 400; }
 .go:hover { background: #4a70ff; }
 footer { border-top: 1px solid var(--line); padding: 22px 20px 40px; text-align: center; font-size: 15px; }
 footer a { margin: 0 8px; }
+@media (max-width: 600px) {
+  th, td { padding: 9px 6px; font-size: 15px; line-height: 1.4; white-space: normal; }
+  th:first-child, td:first-child { padding-left: 0; }
+  th:last-child, td:last-child { padding-right: 0; }
+}
 @media print {
   @page { margin: 16mm; }
   :root { color-scheme: light; --ink: #111; --ink-2: #333; --line: #ccc; --card: #fff; --link: #111; }
