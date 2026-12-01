@@ -193,7 +193,14 @@ def reference_trades(bars: list[Bar], rule: Rule) -> list[Trade]:
                     entry + side * points,
                     how,
                     gross,
-                    _js_round(gross - rule["fee"]),
+                    _js_round(
+                        gross
+                        - rule["fee"]
+                        - rule.get("slipTicks", 0)
+                        * rule["tick"]
+                        * rule["point"]
+                        * (1 if how == "target" else 2)  # a target is a resting order
+                    ),
                     int(day[j]["clock"]),
                 )
             )
@@ -252,6 +259,8 @@ RULES: list[Rule] = [
     _rule(entry="prior", **{"from": 575}),
     _rule(entry="prior", side="long", maxPerDay=2, stopTicks=8, targetTicks=12),
     _rule(entry="prior", side="short", exitAt=660, until=650),
+    _rule(maxPerDay=3, stopTicks=6, targetTicks=8, slipTicks=1),
+    _rule(entry="ma", maBars=5, slipTicks=0.5, **{"from": 580}),
 ]
 
 
@@ -385,6 +394,8 @@ EXAMPLE_RULES = {
     ),
 }
 PROBLEMS: list[tuple[Rule, str]] = [
+    (_rule(slipTicks=-1), "Slippage must be 0 to 100 ticks."),
+    (_rule(slipTicks=0.5), ""),
     (_rule(), ""),
     (_rule(entry="spin"), "Pick how the trade starts."),
     (_rule(until=None), "Write each time as hours and minutes, such as 09:30."),
@@ -520,6 +531,16 @@ PHRASES: list[tuple[str, float, dict[str, Any] | str]] = [
             "targetTicks": 24,
             "maxPerDay": 2,
         },
+    ),
+    (
+        "At 11:00 trade with the move since 9:30, stop 4 ticks, target 72 ticks, exit at 12:30",
+        0.25,
+        {"entry": "time", "side": "with", "at": 660, "from": 570, "stopTicks": 4, "exitAt": 750},
+    ),
+    (
+        "Buy when price crosses the 50 period SMA, 114 ticks target, 42-ticks stop, out by 11:45",
+        0.25,
+        {"entry": "ma", "maBars": 50, "stopTicks": 42, "targetTicks": 114, "exitAt": 705},
     ),
     ("Sell at 2pm", 0.25, "Add a stop"),
     ("Trade the news, stop 10", 0.25, "I could not tell how a trade starts"),

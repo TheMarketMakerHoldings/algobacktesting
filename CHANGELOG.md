@@ -13,6 +13,20 @@ All notable changes are listed here. The format follows
   port of the library's `probability_of_backtest_overfitting` (CSCV, Bailey et al. 2017) on
   each version's daily profit and loss, next to what versions with no real difference would
   give. `tests/test_site_pbo.py` checks the port against the library on five shapes of data.
+- Stop lab: profit targets can be tested as well as stops, with the stop held. Sizes tried of one
+  kind count against the other, because trying targets after stops is one longer search. The lab
+  also says how far ahead losing trades were before they closed. Checked against a separate
+  Python replay.
+- Website importer: Tradovate's Performance report (one row per trade, with its buy and its sell;
+  column names assumed, not confirmed against a real file), and a box for what a contract costs
+  when a file leaves fees out, as Tradovate's and thinkorswim's do.
+- Strategy builder: slippage in ticks, charged on the entry and on stop and time exits, not on targets.
+- Compare: the older half of the loaded trades against the newer half, with the probability that the
+  edge has weakened rather than varied.
+- Website guides on the Deflated Sharpe Ratio, the Probability of Backtest Overfitting and the odds
+  of passing a prop evaluation, written by `docs/build_guides.py`. `tests/test_site_guides.py`
+  works out every number in their tables again. The site also has icon files that search
+  engines and phones can fetch.
 
 ### Changed
 
@@ -42,6 +56,23 @@ All notable changes are listed here. The format follows
 
 ### Fixed
 
+- Website importer: an amount such as `$(30.00)`, a loss with the currency sign outside the
+  brackets, was not read, so the trade was left out and results looked better than they were. An
+  amount in brackets with a minus inside was read as a gain.
+- Website importer: a blank line inside a table ended it, so the trades on one side of it were left
+  out without a word. 3,000 random files in many formats now read back exactly.
+- Website importer: futures fills whose symbol has no slash (`MNQU6`, as most platforms write it) were
+  valued at $1 a point. They use the contract's own value now.
+- Stop lab: sizes up to 2,000 ticks can be tested (400 is only 100 NQ points).
+- Stop lab: trades stamped in New York time did not line up with bars stamped in UTC on both sides
+  of a daylight saving change, so part of the file was left out. Trades without a time zone are
+  now tried against the bars on the file's clock, in New York time and in UTC. On one real export
+  42 of 59 trades lined up before, and all 59 do now.
+- Strategy builder: "trade with the move since 9:30" and "24 ticks target, 12-tick stop" were refused as
+  unclear. 15,000 random sentences with a known meaning now read exactly right.
+- Prop simulator: a very large number of trades a day could freeze the page. Each evaluation now stops
+  at its trade cap within a day as well as between days.
+- Website: results above 1e12 broke the page's layout and charts; they are refused with a message.
 - Strategy builder: the times in a rule were always read on the bar file's clock, so "9:30" on a file
   in Chicago time meant an hour after the US stock open. When the file gives its UTC offset the times
   are now New York time, daylight saving included, with a choice of the file's own clock and a line

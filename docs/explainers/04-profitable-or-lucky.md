@@ -84,6 +84,9 @@ The import reads the file in the browser; nothing is uploaded. It:
   marked net, because a breakeven trade still pays commission. The user can switch it off;
 - **combines fills into trades** when the file has a position ID (Quantower), and pairs
   buys and sells first in, first out when it only lists fills (thinkorswim);
+- **asks for fees a file leaves out** (Tradovate, thinkorswim): what a contract costs in and out,
+  times the contracts of each trade. Before-fee results make an edge look more certain than it is;
+- **reads a loss however it is written**: `-30`, `(30)`, `($30)`, `$(30)` and `30-` are the same;
 - **separates breakevens**: a trade that was flat *before* fees is a breakeven, reported
   apart from wins and losses, together with what the breakevens cost in fees. The win rate
   is shown both with and without them;
@@ -92,7 +95,7 @@ The import reads the file in the browser; nothing is uploaded. It:
   signal (`RTH_L_x`) only says how the trade closed, so the filter reads each trade's entry
   row, matched to its exit row by trade number.
 
-Only Quantower's column names come from a published list. The TopstepX, NinjaTrader and
+Only Quantower's column names come from a published list. The TopstepX, Tradovate, NinjaTrader and
 thinkorswim samples in `tests/exports/` are modelled on secondhand descriptions, so every
 choice the importer makes is shown on the page and can be changed.
 
@@ -119,7 +122,9 @@ The rules, all stated on the page:
 - **Each trade is valued as its own contract.** A file with MNQ and NQ trades uses $2 and $20 a
   point; trades in another market than the bars are left out, and the lab says how many.
 - **Trades and bars are lined up by time.** If the two files use different clocks, the lab
-  tries whole-hour shifts and keeps the one where most entry prices fall inside their bar.
+  tries whole-hour shifts and keeps the one where most entry prices fall inside their bar. When
+  the bars say their UTC time and the trades don't, it tries the bars on their own clock, in New
+  York time and in UTC, because daylight saving makes the gap between two clocks change.
 - **Continuous-contract prices are corrected.** TradingView's `NQ1!` and similar series are
   adjusted at each roll, so between two rolls every price sits the same number of points away
   from the real contract. When most trades don't line up, the lab tries every shift of whole
@@ -137,6 +142,11 @@ just like trying 19 setups. So the lab scores each size as one of (setups tried 
 sizes) trials. On the page's example, built on a random walk where no edge exists, the best
 stop looks clearly better than the real one, and the lab still says it is random variation. That is the
 point: tuning a stop to past data is the easiest way to fool yourself.
+
+**Targets work the same way.** "Test targets" holds the stop and tries every target size. Testing
+targets after stops on the same trades is one longer search, so the sizes of both kinds count: 14
+stops and then 14 targets with 5 setups is 5 × 28 = 140 trials. The lab also shows how far ahead
+losing trades were before they closed, which is what a nearer target would have had to catch.
 
 The lab also reports how far winning trades went against the entry before they closed
 ("9 in 10 of your winners never went more than 6 ticks against you"), which shows how tight a
@@ -242,6 +252,9 @@ The rules that keep it honest:
   shows up as selection bias. Only the blanks a rule uses count: editing a hidden blank, the
   instrument or the fee is not a new version.
 
+- **Slippage can be charged.** The entry and a stop or time exit are market orders, so each pays the
+  slippage set, in ticks; a target is a resting order and pays none. One NQ tick a fill is $10 on a
+  trade that stops out. It starts at 0, which is the kindest assumption.
 - **The clock is stated.** "9:30" means nothing until it is on a clock: in a Chicago-time file the
   US stock open is the 8:30 bar. When the bar file gives its UTC offset, the builder converts each
   bar to New York time by the US daylight saving rules, says so, and offers the file's own clock
@@ -257,13 +270,13 @@ The trades can then go into the check, with fees, breakevens, the equity curve, 
 simulator and timing, and the check's setups count starts at the versions tested.
 
 Checks: a separate Python version of every rule takes exactly the same trades as the page on
-a random market with missing bars, short days and late starts (14 rules, over 400 trades).
+a random market with missing bars, short days and late starts (16 rules, over 400 trades).
 Small cases are worked out by hand. On the example bars the builder takes all 151 of the
 example's opening-range trades and all its 10:30 fade trades at the same prices for the
 same results. Those trades were made by `docs/build_example.py`, written separately.
 
 The clock is checked against the US daylight saving dates and, where the machine has one, a time
-zone database; all 14 rules take the same trades on one market written in Chicago, UTC and New
+zone database; all 16 rules take the same trades on one market written in Chicago, UTC and New
 York time. The choice of contract matches a separate Python version on a made-up download with
 two changes of contract, spreads and a second market.
 

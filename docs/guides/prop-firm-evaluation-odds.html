@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>What are the odds of passing a prop firm evaluation? · algobacktesting</title>
+<meta name="description" content="The exact odds of passing a prop firm evaluation with no edge, how a trailing drawdown and fees change them, and a free simulator for your own trades and rules.">
+<link rel="canonical" href="https://algobacktesting.com/guides/prop-firm-evaluation-odds.html">
+<meta name="theme-color" content="#000000">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="algobacktesting">
+<meta property="og:url" content="https://algobacktesting.com/guides/prop-firm-evaluation-odds.html">
+<meta property="og:title" content="What are the odds of passing a prop firm evaluation?">
+<meta property="og:description" content="The exact odds of passing a prop firm evaluation with no edge, how a trailing drawdown and fees change them, and a free simulator for your own trades and rules.">
+<meta property="og:image" content="https://algobacktesting.com/social-card.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../favicon-96.png" sizes="96x96" type="image/png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<style>
+:root { color-scheme: dark; --ink: #f2f5fa; --ink-2: #a6b0c0; --line: #1f2530; --card: #0b0e14; --accent: #3d66ff; --link: #8fa9ff; --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; --display: "Segoe UI Variable Display", "SF Pro Display", "Segoe UI", system-ui, sans-serif; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #000; color: var(--ink-2); font: 400 17px/1.62 var(--sans); overflow-wrap: break-word; }
+header { border-bottom: 1px solid var(--line); padding: 16px max(20px, env(safe-area-inset-left, 0px)); font: 700 18px/1.2 var(--display); }
+header a { color: #fff; text-decoration: none; }
+main { max-width: 760px; margin: 0 auto; padding: 44px 20px 72px; }
+h1 { margin: 0 0 14px; color: var(--ink); font: 700 clamp(2rem, 6vw, 2.9rem)/1.1 var(--display); letter-spacing: -0.03em; }
+h2 { margin: 40px 0 10px; color: var(--ink); font: 650 1.35rem/1.25 var(--display); letter-spacing: -0.01em; }
+p, ul, ol { margin: 0 0 16px; }
+strong { color: var(--ink); }
+a { color: var(--link); }
+a:hover { color: #fff; }
+a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+pre { margin: 0 0 18px; padding: 16px 18px; overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink); font: 400 14.5px/1.6 ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.wide { overflow-x: auto; margin: 0 0 18px; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { padding: 9px 12px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; white-space: normal; }
+thead th { color: var(--ink-2); font: 600 14px/1.4 var(--sans); }
+tbody th, td { color: var(--ink); font-weight: 400; }
+.go { display: inline-block; margin: 8px 0 4px; padding: 12px 24px; border-radius: 10px; background: var(--accent); color: #fff; font: 600 16px/1.2 var(--sans); text-decoration: none; }
+.go:hover { background: #4a70ff; }
+footer { border-top: 1px solid var(--line); padding: 22px 20px 40px; text-align: center; font-size: 15px; }
+footer a { margin: 0 8px; }
+@media print {
+  @page { margin: 16mm; }
+  :root { color-scheme: light; --ink: #111; --ink-2: #333; --line: #ccc; --card: #fff; --link: #111; }
+  body { background: #fff; }
+  header a { color: #111; }
+  main { padding: 18px 0 0; max-width: none; }
+  .go, footer { display: none; }
+  tr { break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+<header><a href="../">algobacktesting</a></header>
+<main>
+<h1>What are the odds of passing a prop firm evaluation?</h1>
+<p>An evaluation ends in one of two ways: the account reaches its profit target, or it hits its loss limit first. For a trader with no edge at all, those odds can be worked out exactly. They are higher than most people expect, and that is why one pass is weak evidence of skill.</p>
+
+<h2>With no edge and no fees</h2>
+<p>Take a $3,000 target and a $2,000 loss limit, and small trades that win and lose equally often.</p>
+<div class="wide"><table>
+<thead><tr><th scope="col">How the loss limit works</th><th scope="col">Odds of passing</th><th scope="col">Where it comes from</th></tr></thead>
+<tbody>
+<tr><th scope="row">Fixed at $2,000 below the start</th><td>40.0%</td><td>2,000 / (2,000 + 3,000)</td></tr>
+<tr><th scope="row">Trails the highest balance, then stops at the starting balance</th><td>24.5%</td><td>e&#8315;&sup1; &times; 2,000 / 3,000</td></tr>
+<tr><th scope="row">Trails the highest balance all the way</th><td>22.3%</td><td>e to the power &minus;3,000 / 2,000</td></tr>
+</tbody></table></div>
+<p>With the second rule, three separate attempts pass at least once 57% of the time. Nothing about the trader changed.</p>
+
+<h2>Fees decide more than most rules</h2>
+<p>Now make each trade a $100 win or a $100 loss, half and half, and charge $5 a trade. The odds on the fixed limit fall from 40% to about 4%. Each trade gives up only 5% of its size, but an evaluation takes hundreds of them, and the fee is paid every time.</p>
+<p>It works the other way too. An average gain of $5 a trade after fees, on the same $100 swings, passes the fixed limit roughly 85% of the time. Small differences per trade are what an evaluation measures.</p>
+
+<h2>Your own odds</h2>
+<p>The simulator on this site takes the trades from your own file, after fees, draws them in random order 5,000 times under the target, loss limit and daily limit you enter, and shows how often you would pass. It also shows the odds for the same trades with the average taken off, so you can see how much of it is edge.</p>
+<p><a class="go" href="../#prop">Open the simulator</a></p>
+
+<h2>What this leaves out</h2>
+<ul>
+<li>Rules differ between firms and change. Enter the ones on your own account.</li>
+<li>Random order assumes your trades don't come in streaks beyond chance. If yours do, your real swings are larger than these and the odds differ.</li>
+<li>The odds assume you keep trading the way the file shows. Trading smaller near the limit, or larger near the target, changes them.</li>
+<li>Passing is not being paid. Payout rules come after it.</li>
+</ul>
+<p>The fixed-limit odds are the classic gambler's ruin result. The trailing ones use the fact that the highest point a driftless path reaches before falling by D is exponentially distributed with mean D. The simulator is checked against both.</p>
+</main>
+<footer><a href="../">The free check</a> <a href="deflated-sharpe-ratio.html">Deflated Sharpe Ratio</a> <a href="backtest-overfitting.html">Probability of Backtest Overfitting</a></footer>
+</body>
+</html>

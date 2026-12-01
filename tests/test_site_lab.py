@@ -38,6 +38,7 @@ BARS = ROOT / "docs" / "example-bars.csv"
 NODE = shutil.which("node")
 TICK, POINT, FEE = 0.25, 50.0, 4.12
 STOPS = list(range(4, 41, 2))
+TARGETS = list(range(4, 61, 4))
 
 HARNESS = ROOT / "tests" / "site_lab_harness.js"
 
@@ -197,6 +198,16 @@ CASES: list[tuple[str, list[list[float]], int, dict[str, Any], dict[str, Any]]] 
 for _case in CASES:
     _case[3].update({"endTime": 10**12, "gapMs": 30 * MINUTE})
 
+# Bars as [time, high, low] after an entry at 100: how far price got in the trade's favor.
+_PATH = [[0, 103, 99], [MINUTE, 101, 96], [2 * MINUTE, 108, 90]]
+AHEAD: list[tuple[dict[str, Any], float]] = [
+    ({"bars": _PATH, "side": 1, "exit": MINUTE, "atOpen": True}, 3),
+    ({"bars": _PATH, "side": 1, "exit": MINUTE, "atOpen": False}, 1),  # 103 came before the entry
+    ({"bars": _PATH, "side": 1, "exit": 2 * MINUTE, "atOpen": True}, 8),
+    ({"bars": _PATH, "side": -1, "exit": MINUTE, "atOpen": True}, 4),
+    ({"bars": _PATH, "side": -1, "exit": 0, "atOpen": False}, 0),  # closed inside its entry bar
+]
+
 QUANTOWER_BARS = (
     "\ufeffDateTime,UTC,Open,High,Low,Close,Volume,Delta\n"
     "11/2/2026 9:30:00 AM,-05:00,6000,6001,5999.75,6000.5,100,12\n"
@@ -334,6 +345,8 @@ def js() -> dict[str, Any]:
         {"strategy": "ORB", "stops": STOPS, "target": 24, "breakeven": 12},
         {"strategy": "Fade", "stops": STOPS, "target": 10, "breakeven": 6},
         {"strategy": "ORB", "stops": [12], "target": 24, "breakeven": 12},
+        {"strategy": "ORB", "targets": TARGETS, "stop": 12, "breakeven": 12, "others": 0},
+        {"strategy": "Fade", "targets": TARGETS, "stop": 10, "breakeven": 0, "others": 19},
     ]
     payload = {
         "page": {"trades": _example_trades()},
@@ -348,6 +361,7 @@ def js() -> dict[str, Any]:
         "gaps": list(ROLL_GAPS),
         "noise": NOISE,
         "wide": WIDE,
+        "ahead": [a[0] for a in AHEAD],
     }
     with tempfile.TemporaryDirectory() as tmp:
         script, data = Path(tmp) / "lab.js", Path(tmp) / "input.json"
@@ -380,6 +394,32 @@ def test_replay_matches_an_independent_python_version(js: dict[str, Any], which:
     expected = _python_scan(spec["strategy"], spec["target"], spec["breakeven"])
     for row in got["rows"]:
         assert row["values"] == pytest.approx(expected[row["ticks"]], abs=1e-6), row["ticks"]
+
+
+@pytest.mark.parametrize("which", [4, 5])
+def test_target_sizes_match_the_python_version(js: dict[str, Any], which: int) -> None:
+    spec, got = js["scan_specs"][which], js["scans"][which]
+    assert [row["ticks"] for row in got["rows"]] == TARGETS
+    times, prices = _bars()
+    index = {t: i for i, t in enumerate(times)}
+    trades = csv.DictReader(io.StringIO(_example_trades()))
+    rows = [r for r in trades if r["Strategy"] == spec["strategy"]]
+    for row in got["rows"]:
+        want = []
+        for r in rows:
+            start = index[datetime.strptime(r["Entry time"], "%Y-%m-%d %H:%M:%S")]
+            side = 1 if r["Side"] == "Long" else -1
+            size = (spec["stop"] * TICK, row["ticks"] * TICK, spec["breakeven"] * TICK)
+            points = _replay(times, prices, start, side, *size)
+            want.append(round(points * POINT - FEE, 8))
+        assert row["values"] == pytest.approx(want, abs=1e-6), row["ticks"]
+    # Every target size counts, and so does every stop size tried before on the same trades.
+    assert got["trials"] == 5 * (len(TARGETS) + spec["others"])
+
+
+@pytest.mark.parametrize("case", range(len(AHEAD)))
+def test_how_far_a_trade_was_ahead(js: dict[str, Any], case: int) -> None:
+    assert js["ahead"][case] == AHEAD[case][1]
 
 
 def test_replay_reproduces_the_example_trades(js: dict[str, Any]) -> None:

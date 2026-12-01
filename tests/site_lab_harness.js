@@ -10,11 +10,15 @@ out.scans = input.scans.map(function (s) {
   const spec = INSTRUMENTS[instrumentRoot(entries[0].symbol)];
   const al = alignEntries(entries, parsed.bars, parsed.barMs, spec.tick);
   const scan = stopScan(al, parsed.bars, {
-    spec: spec, stops: s.stops, targetTicks: s.target, breakevenTicks: s.breakeven, maxHoldMs: 240 * 60000,
-    gapMs: 30 * 60000, setups: 5, feePerContract: 4.12
+    spec: spec, stops: s.stops, targets: s.targets, stopTicks: s.stop, others: s.others, targetTicks: s.target,
+    breakevenTicks: s.breakeven, maxHoldMs: 240 * 60000, gapMs: 30 * 60000, setups: 5, feePerContract: 4.12
   });
   return { matched: al.matched.length, entries: entries.length, shift: al.shiftHours, atOpen: al.matched.filter(function (m) { return m.atOpen; }).length,
            trials: scan.trials, rows: scan.rows.map(function (r) { return { ticks: r.ticks, values: r.values, chance: r.chance }; }) };
+});
+out.ahead = input.ahead.map(function (c) {
+  const bars = c.bars.map(function (b) { return { h: b[1], l: b[2] }; }), times = c.bars.map(function (b) { return b[0]; });
+  return favorableExcursion(bars, times, 0, c.side, 100, c.exit, c.atOpen);
 });
 out.cases = input.cases.map(function (c) {
   const times = c.bars.map(function (b) { return b[0]; });

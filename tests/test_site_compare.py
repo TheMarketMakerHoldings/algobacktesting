@@ -48,8 +48,17 @@ NULL = [
 ]
 
 
+HALVES: list[list[list[Any]]] = [
+    [list(range(41)), list(range(100, 141))],  # 41 results: 20 older, 21 newer
+    [list(range(40)), list(range(40))],
+    [list(range(39)), list(range(39))],  # a side would have 19
+    [list(range(50)), [None, *range(49)]],  # a trade without a time
+    [list(range(50)), []],  # no times at all
+]
+
+
 @pytest.fixture(scope="module")
-def js() -> list[dict[str, Any]]:
+def out() -> dict[str, Any]:
     if NODE is None:
         pytest.skip("Node.js is not installed")
     text = PAGE.read_text(encoding="utf-8")
@@ -60,12 +69,26 @@ def js() -> list[dict[str, Any]]:
     with tempfile.TemporaryDirectory() as tmp:
         script, data = Path(tmp) / "compare.js", Path(tmp) / "input.json"
         script.write_text(code + HARNESS.read_text(encoding="utf-8"), encoding="utf-8")
-        data.write_text(json.dumps({"pairs": EXACT + NULL}), encoding="utf-8")
+        data.write_text(json.dumps({"pairs": EXACT + NULL, "halves": HALVES}), encoding="utf-8")
         done = subprocess.run(
             [NODE, str(script), str(data)], capture_output=True, text=True, check=True, timeout=120
         )
-    out: list[dict[str, Any]] = json.loads(done.stdout)
-    return out
+    result: dict[str, Any] = json.loads(done.stdout)
+    return result
+
+
+@pytest.fixture(scope="module")
+def js(out: dict[str, Any]) -> list[dict[str, Any]]:
+    pairs: list[dict[str, Any]] = out["pairs"]
+    return pairs
+
+
+def test_older_and_newer_halves(out: dict[str, Any]) -> None:
+    older, newer = out["halves"][0]
+    assert (older["values"], newer["values"]) == (list(range(20)), list(range(20, 41)))
+    assert (older["first"], older["last"], newer["first"], newer["last"]) == (100, 119, 120, 140)
+    assert [len(h["values"]) for h in out["halves"][1]] == [20, 20]
+    assert out["halves"][2:] == [None, None, None]
 
 
 def test_matches_welch_formula(js: list[dict[str, Any]]) -> None:

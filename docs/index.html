@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
-<title>What is the probability your edge is real? · algobacktesting</title>
-<meta name="description" content="Free trading strategy check. Import your trades from TopstepX, Quantower, NinjaTrader or thinkorswim and see the probability your edge is real, after correcting for every setup you tried. Runs in your browser; nothing is uploaded.">
+<title>Is your trading edge real? Backtest overfitting check · algobacktesting</title>
+<meta name="description" content="Free backtest overfitting check for traders. Import trades from TradingView, Tradovate, TopstepX, Quantower, NinjaTrader or thinkorswim and see the probability your edge is real (Deflated Sharpe Ratio). Runs in your browser; nothing is uploaded.">
 <link rel="canonical" href="https://algobacktesting.com/">
 <meta name="theme-color" content="#000000">
 <meta property="og:type" content="website">
@@ -19,21 +19,24 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="What is the probability your edge is real? A Monte Carlo of 200 simulated paths, each in its own color, on black.">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%232f57ff'/%3E%3Cpath d='M7 22l6-6 4 3 8-9' fill='none' stroke='%23ffffff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-96.png" sizes="96x96" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@type": "WebApplication",
   "name": "algobacktesting",
+  "alternateName": ["Algo Backtesting", "algobacktesting.com"],
   "url": "https://algobacktesting.com/",
-  "description": "Estimates the probability that a trading strategy's edge is real, using the Probabilistic and Deflated Sharpe Ratio. Imports trades from TopstepX, Quantower, NinjaTrader and thinkorswim, and replays entries on price bars to test stop sizes.",
+  "description": "Estimates the probability that a trading strategy's edge is real, using the Probabilistic and Deflated Sharpe Ratio. Imports trades from TradingView, Tradovate, TopstepX, Quantower, NinjaTrader and thinkorswim, and replays entries on price bars to test stop sizes.",
   "applicationCategory": "FinanceApplication",
   "operatingSystem": "Any (runs in the browser)",
   "isAccessibleForFree": true,
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
   "author": { "@type": "Person", "name": "Daniel Heidary" },
   "publisher": { "@type": "Organization", "name": "The Market Maker Holdings & Co." },
-  "sameAs": ["https://github.com/TheMarketMakerHoldings/algobacktesting"]
+  "sameAs": ["https://github.com/TheMarketMakerHoldings/algobacktesting", "https://pypi.org/project/algobacktesting/"]
 }
 </script>
 <style>
@@ -94,7 +97,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .rail li a { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 9px; color: #c9d1e3; text-decoration: none; font: 500 15px/1.2 var(--sans); }
 .rail li svg { flex: none; width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; opacity: 0.85; }
 .rail li a:hover { background: #12161f; color: #fff; }
-.rail li a[aria-current] { background: var(--accent-bright); color: #fff; }
+.rail li a[aria-current] { background: var(--accent); color: #fff; }
 .rail :focus-visible { outline-color: var(--accent-soft); }
 .rail .foot { margin-top: auto; padding: 16px 12px 0; font-size: 13px; line-height: 1.5; color: #93a0bb; }
 /* One tool at a time. Without JavaScript nothing is hidden. */
@@ -169,6 +172,7 @@ main h1:focus, main h2:focus { outline: none; }
 .card-body { padding: 20px 22px 22px; display: flex; flex-direction: column; gap: 16px; }
 .sub { font-size: 13px; color: var(--ink-2); }
 .toggles { display: inline-flex; padding: 3px; border-radius: 10px; background: var(--warm); gap: 2px; }
+.lab-inputs .toggles { align-self: flex-start; }
 .toggles button { border: 0; border-radius: 8px; padding: 7px 14px; background: transparent; color: var(--ink-2); font: 600 13.5px/1.2 var(--sans); cursor: pointer; }
 .toggles button[aria-pressed="true"] { background: var(--navy); color: #000; }
 .toggles button:disabled { opacity: 0.45; cursor: not-allowed; }
@@ -313,8 +317,7 @@ main h1:focus, main h2:focus { outline: none; }
 .b-card .card-head .sub, .b-results .card-head .sub { overflow-wrap: anywhere; }
 .b-examples { font-size: 14px; color: var(--ink-2); line-height: 1.9; }
 #b-text { min-height: 96px; font: 400 16px/1.5 var(--sans); }
-.b-controls { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 0.8fr) auto; gap: 12px; align-items: end; }
-.b-controls.clocked { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 0.8fr) auto; }
+.b-controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 12px; align-items: end; }
 .b-results { display: flex; flex-direction: column; gap: 22px; margin-top: 22px; }
 .b-results > .card[hidden] { display: none; }
 .read-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
@@ -336,10 +339,8 @@ main h1:focus, main h2:focus { outline: none; }
 #b-versions .rule-cell { min-width: 280px; white-space: normal; text-align: left; font-size: 14px; color: var(--ink-2); }
 #b-versions tr.now th, #b-versions tr.now td { background: var(--tint); }
 @media (max-width: 760px) {
-  .b-controls, .b-controls.clocked { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .headline.kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-@media (max-width: 480px) { .b-controls, .b-controls.clocked { grid-template-columns: minmax(0, 1fr); } }
 .lab-table th, .lab-table td { padding: 8px 10px; text-align: right; white-space: nowrap; }
 .lab-table thead th { font: 600 13px/1.3 var(--sans); color: var(--slate); border-bottom: 2px solid var(--line-2); }
 .lab-table tbody th { color: var(--navy); font-weight: 600; text-align: right; }
@@ -420,6 +421,7 @@ pre { margin: 0; padding: 18px 20px; overflow-x: auto; border-radius: 14px; back
 .print-only { display: none; }
 @media print {
   @page { margin: 14mm; }
+  tr { break-inside: avoid; }
   :root { --navy: #111; --ink: #111; --ink-2: #444; --slate: #555; --white: #fff; --warm-2: #fff; --line: #ccc; --line-2: #999; --gain: #0a7a55; --loss: #b32a26; --wait: #8f5600; --accent-bright: #2447e8; color-scheme: light; }
   .gridline { stroke: #ddd; }
   body { font-size: 11pt; color: #000; background: #fff; }
@@ -536,7 +538,7 @@ pre { margin: 0; padding: 18px 20px; overflow-x: auto; border-radius: 14px; back
               <label class="drop" id="drop">
                 <input type="file" id="in-file" accept=".csv,.txt,text/csv">
                 <span class="drop-main">Drop your trades CSV</span>
-                <span class="drop-sub">TradingView, TopstepX, Quantower, NinjaTrader, thinkorswim, or any CSV with a P&amp;L column.</span>
+                <span class="drop-sub">TradingView, TopstepX, Tradovate, Quantower, NinjaTrader, thinkorswim, or any CSV with a P&amp;L column.</span>
               </label>
               <div class="file-line" id="file-line" aria-live="polite"></div>
               <div class="row2">
@@ -544,6 +546,7 @@ pre { margin: 0; padding: 18px 20px; overflow-x: auto; border-radius: 14px; back
                 <label class="field"><span>Strategy / filter</span><select id="sel-filter"></select></label>
               </div>
               <label class="check" id="fees-row" hidden><input type="checkbox" id="chk-fees"><span id="fees-text">Subtract fees</span></label>
+              <label class="field" id="fee-each-row" hidden><span>Fees per contract, in and out ($). This file has none.</span><input type="number" id="in-fee-each" min="0" max="1000" step="0.01" placeholder="0.00" inputmode="decimal"></label>
               <p class="note" id="import-note"></p>
               <button type="button" class="linkbtn" id="load-example">Load the example file</button>
             </div>
@@ -727,7 +730,7 @@ pre { margin: 0; padding: 18px 20px; overflow-x: auto; border-radius: 14px; back
     <div class="wrap">
       <div class="section-head">
         <h2 id="compare-title">Which setup is <em>really better?</em></h2>
-        <p>Two saved strategies, or two groups from your file, such as long against short.</p>
+        <p>Two saved strategies, two groups from your file such as long against short, or your older trades against your newer ones.</p>
       </div>
       <div class="card">
         <div class="card-head">
@@ -760,8 +763,8 @@ pre { margin: 0; padding: 18px 20px; overflow-x: auto; border-radius: 14px; back
   <section class="section" id="lab" aria-labelledby="lab-title">
     <div class="wrap">
       <div class="section-head">
-        <h2 id="lab-title">Would a different stop <em>have done better?</em></h2>
-        <p>Replays your entries on your own price bars at every stop size, and counts each size as a trial.</p>
+        <h2 id="lab-title">Would a different stop or target <em>have done better?</em></h2>
+        <p>Replays your entries on your own price bars at every stop or target size, and counts each size as a trial.</p>
       </div>
 
       <div class="card lab-card">
@@ -778,18 +781,23 @@ pre { margin: 0; padding: 18px 20px; overflow-x: auto; border-radius: 14px; back
             <li>Drop in one-minute bars for the same contract and dates.</li>
             <li>Your answer appears here. Everything else is set from your trades.</li>
           </ol>
+          <div class="toggles" role="group" aria-label="What to test">
+            <button type="button" id="lab-stops" aria-pressed="true">Test stops</button>
+            <button type="button" id="lab-targets" aria-pressed="false">Test targets</button>
+          </div>
           <label class="field"><span>Contract</span><select id="lab-instrument"></select></label>
           <p class="error" id="lab-error" role="alert" hidden></p>
           <details class="lab-adjust">
             <summary>Adjust the test (optional)</summary>
             <p class="note">Set from your own trades. Change them only to test something specific.</p>
             <div class="row3">
-              <label class="field"><span>Try stops from (ticks)</span><input type="number" id="lab-from" min="1" max="400" step="1" value="4" inputmode="numeric"></label>
-              <label class="field"><span>up to</span><input type="number" id="lab-to" min="1" max="400" step="1" value="40" inputmode="numeric"></label>
-              <label class="field"><span>every</span><input type="number" id="lab-step" min="1" max="100" step="1" value="2" inputmode="numeric"></label>
+              <label class="field"><span id="lab-from-label">Try stops from (ticks)</span><input type="number" id="lab-from" min="1" max="2000" step="1" value="4" inputmode="numeric"></label>
+              <label class="field"><span>up to</span><input type="number" id="lab-to" min="1" max="2000" step="1" value="40" inputmode="numeric"></label>
+              <label class="field"><span>every</span><input type="number" id="lab-step" min="1" max="500" step="1" value="2" inputmode="numeric"></label>
             </div>
             <div class="row2">
-              <label class="field"><span>Take profit at (ticks, 0 = none)</span><input type="number" id="lab-target" min="0" max="2000" step="1" value="24" inputmode="numeric"></label>
+              <label class="field" id="lab-stop-row" hidden><span>Stop at (ticks)</span><input type="number" id="lab-stop" min="1" max="2000" step="1" value="12" inputmode="numeric"></label>
+              <label class="field" id="lab-target-row"><span>Take profit at (ticks, 0 = none)</span><input type="number" id="lab-target" min="0" max="2000" step="1" value="24" inputmode="numeric"></label>
               <label class="field"><span>Stop to entry after (ticks, 0 = never)</span><input type="number" id="lab-be" min="0" max="2000" step="1" value="0" inputmode="numeric"></label>
             </div>
             <label class="field"><span>Close any trade still open after (minutes)</span><input type="number" id="lab-hold" min="1" max="1440" step="1" value="240" inputmode="numeric"></label>
@@ -797,7 +805,7 @@ pre { margin: 0; padding: 18px 20px; overflow-x: auto; border-radius: 14px; back
           <p class="note">Your bar file stays in your browser and is never uploaded.</p>
         </div>
         <div class="card-body lab-out">
-          <div id="lab-findings" class="findings" aria-live="polite"><p class="note">Add your trades above and a bar file here, and you'll see how different stops would have done.</p></div>
+          <div id="lab-findings" class="findings" aria-live="polite"><p class="note">Add your trades above and a bar file here, and you'll see how different stops and targets would have done.</p></div>
           <div class="lab-table-wrap"><table class="stats lab-table" id="lab-table"></table></div>
           <div class="trade-chart" id="lab-chart" hidden>
             <div class="tc-head"><span id="lab-chart-title" aria-live="polite"></span><span class="tc-nav"><button type="button" class="pill line small" id="lab-chart-prev">Previous</button><button type="button" class="pill line small" id="lab-chart-next">Next</button></span></div>
@@ -837,6 +845,7 @@ pre { margin: 0; padding: 18px 20px; overflow-x: auto; border-radius: 14px; back
             <label class="field"><span>Contract</span><select id="b-instrument"></select></label>
             <label class="field" id="b-clock-field" hidden><span>Times you write</span><select id="b-clock"><option value="ny">New York time</option><option value="file">The file's clock</option></select></label>
             <label class="field"><span>Fees per contract ($)</span><input type="number" id="b-fee" min="0" max="1000" step="0.01" value="4.12" inputmode="decimal"></label>
+            <label class="field"><span>Slippage per fill (ticks)</span><input type="number" id="b-slip" min="0" max="100" step="0.25" value="0" inputmode="decimal"></label>
             <button type="button" class="pill main" id="b-run">Test strategy</button>
           </div>
           <p class="note" id="b-clock-note" hidden></p>
@@ -897,7 +906,7 @@ pre { margin: 0; padding: 18px 20px; overflow-x: auto; border-radius: 14px; back
       </div>
       <details class="b-rules-note more"><summary>Execution assumptions</summary>
         <p>A signal is a bar's close; the trade enters at the next bar's open. A set time enters at that bar's open. One contract per trade.</p>
-        <p>If one bar reaches both the stop and the target, the stop counts. A gapped stop fills at that bar's open.</p>
+        <p>If one bar reaches both the stop and the target, the stop counts. A gapped stop fills at that bar's open. Slippage is charged on the entry and on a stop or time exit, not on a target; it's 0 unless you set it.</p>
         <p>Sunday evening counts as Monday, so Monday's previous day is Friday. When the bar file gives its UTC offset, the times you write are New York time unless you choose the file's clock. Otherwise they are the file's clock. Anything you leave out gets a default, marked as assumed.</p>
       </details>
     </div>
@@ -944,9 +953,10 @@ pre { margin: 0; padding: 18px 20px; overflow-x: auto; border-radius: 14px; back
       <div class="faq">
         <details><summary>TradingView</summary><p>In the <strong>Strategy Tester</strong>, open <strong>List of trades</strong> and use the export button to download a CSV. Each trade has an entry and an exit row; the page counts each trade once, using its Net P&amp;L, which already includes the commission set in the strategy's properties.</p></details>
         <details><summary>TopstepX</summary><p>Open the <strong>Trades</strong> tab at the bottom of the platform (not Orders), choose the date range and click <strong>Export</strong>. If the file has separate fee columns, keep subtract fees on.</p></details>
+        <details><summary>Tradovate</summary><p>Export the <strong>Performance</strong> report as a CSV: one row per trade, with its buy, its sell and its P&amp;L. That P&amp;L is before commissions, so fill in <strong>Fees per contract</strong> under the file once it's loaded.</p></details>
         <details><summary>Quantower</summary><p>Open the <strong>Trades</strong> panel, choose <strong>Export data</strong> from its menu, tick all columns, pick comma-separated and export. Fills that share a position ID are combined into one trade, using the Net P/L column. For the stop lab, export bars from the History exporter.</p></details>
         <details><summary>NinjaTrader 8</summary><p>Control Center, <strong>New → Trade Performance</strong>, choose the account, strategy and dates, click Generate, open the <strong>Trades</strong> view, then right-click and <strong>Export</strong>. Check whether your Profit column already includes commission, and set subtract fees to match.</p></details>
-        <details><summary>thinkorswim (Schwab)</summary><p><strong>Monitor → Account Statement</strong>, set the dates, then <strong>Export to File</strong> from the menu at the top right. Buys and sells in Account Trade History are paired into round trips, first in, first out. Commissions are not in that section, so results are before fees. The stop lab replays each round trip from the fill that opened it.</p></details>
+        <details><summary>thinkorswim (Schwab)</summary><p><strong>Monitor → Account Statement</strong>, set the dates, then <strong>Export to File</strong> from the menu at the top right. Buys and sells in Account Trade History are paired into round trips, first in, first out. Commissions are not in that section, so fill in <strong>Fees per contract</strong> under the file. The stop lab replays each round trip from the fill that opened it.</p></details>
       </div>
     </div>
   </section>
@@ -955,7 +965,7 @@ pre { margin: 0; padding: 18px 20px; overflow-x: auto; border-radius: 14px; back
     <div class="wrap">
       <div class="section-head">
         <h2 id="questions-title">What the numbers <em>mean</em></h2>
-        <p>Quick answers to what traders ask most.</p>
+        <p>Quick answers to what traders ask most. Longer reads: <a href="guides/deflated-sharpe-ratio.html">the Deflated Sharpe Ratio</a>, <a href="guides/backtest-overfitting.html">the Probability of Backtest Overfitting</a> and <a href="guides/prop-firm-evaluation-odds.html">the odds of passing a prop evaluation</a>.</p>
       </div>
       <div class="faq">
         <details><summary>What does "probability the edge is real" mean?</summary><p>It is the Deflated Sharpe Ratio: the probability that your true Sharpe ratio beats what the best of your setups would be expected to show with no edge at all. It accounts for how many trades you have, how much they swing, their skew and fat tails, and how many setups you tried. At 95% or more, chance is a poor explanation for your results. Below 50%, they are no better than the expected best of your setups with no edge. It describes the past; it can't promise the future.</p></details>
@@ -1500,8 +1510,9 @@ function parseCsv(text) {
 function parseNumber(raw, delimiter) {
   var s = String(raw == null ? "" : raw).trim(), negative = false;
   if (!s) return NaN;
-  if (/^\(.*\)$/.test(s)) { negative = true; s = s.slice(1, -1); }
   s = s.replace(/[\u2212\u2012\u2013\u2014]/g, "-").replace(/[$\u20ac\u00a3\u00a5\s]|USD|EUR|GBP|CHF|CAD|AUD|JPY/gi, "").replace(/(\d)['\u2019](?=\d)/g, "$1");
+  // Brackets mean a loss, wherever the currency sign is and whether or not a minus is there too.
+  if (/^-?\(.*\)$/.test(s)) { negative = true; s = s.replace(/^-?\([+-]?/, "").slice(0, -1); }
   if (/^\+/.test(s)) s = s.slice(1);
   if (/^-/.test(s)) { negative = !negative; s = s.slice(1); }
   if (/-$/.test(s)) { negative = !negative; s = s.slice(0, -1); }
@@ -1609,10 +1620,36 @@ function isTotalRow(row) {
 
 // Blocks separated by blank lines; in each, the first row of mostly text cells is the header.
 function splitTables(rows, delimiter) {
-  var tables = [], block = [];
+  var tables = [], block = [], waiting = null;
   function filled(r) { return r.filter(function (c) { return c !== ""; }).length; }
+  function rowsOf(list) { return list.filter(function (r) { return filled(r) >= 2 && !isTotalRow(r); }); }
+  // A blank line inside a table: what follows has no header of its own, only numbers where the table
+  // above has numbers. Its rows belong to that table.
+  function continues(table, first) {
+    if (!table || first.length !== table.header.length) return false;
+    var numbers = 0;
+    return table.header.every(function (name, c) {
+      var held = table.rows.filter(function (r) { return r[c] !== undefined && r[c] !== ""; });
+      var numeric = held.length && held.filter(function (r) { return isFinite(parseNumber(r[c], delimiter)); }).length >= held.length * 0.8;
+      if (!numeric || first[c] === "") return true;
+      if (!isFinite(parseNumber(first[c], delimiter))) return false;
+      return ++numbers > 0;
+    }) && numbers > 0;
+  }
   function flush() {
-    var title = "", h = -1, i;
+    var title = "", h = -1, i, above = tables[tables.length - 1];
+    if (block.length && continues(above, block[0])) {
+      above.rows = above.rows.concat(rowsOf(block));
+      block = [];
+      return;
+    }
+    // A blank line right after a header: the next block is its rows.
+    if (block.length && waiting && block[0].length === waiting.header.length && block[0].some(function (c) { return isFinite(parseNumber(c, delimiter)); })) {
+      var own = rowsOf(block);
+      if (own.length) tables.push({ title: waiting.title, header: waiting.header, rows: own, delimiter: delimiter });
+      block = []; waiting = null;
+      return;
+    }
     for (i = 0; i < block.length; i++) {
       var cells = block[i].filter(function (c) { return c !== ""; });
       if (cells.length === 1 && h < 0) { title = cells[0]; continue; }
@@ -1620,8 +1657,9 @@ function splitTables(rows, delimiter) {
       if (cells.length >= 2 && texty >= Math.max(2, cells.length * 0.6)) { h = i; break; }
     }
     if (h >= 0) {
-      var data = block.slice(h + 1).filter(function (r) { return filled(r) >= 2 && !isTotalRow(r); });
+      var data = rowsOf(block.slice(h + 1));
       if (data.length) tables.push({ title: title, header: block[h], rows: data, delimiter: delimiter });
+      waiting = data.length ? null : { title: title, header: block[h] };
     }
     block = [];
   }
@@ -1674,9 +1712,13 @@ function detectColumns(header, rows, delimiter) {
     return -1;
   }
   cols.time = timeColumn(/^(exit|exited|close|closed)(time|at|date|datetime)?$|^(exittime|exitedat|closetime|closedat|exitdate|closedate)$/);
-  if (cols.time < 0) cols.time = timeColumn(/datetime|dateandtime|date\/time|exectime|^time$|^date$|enteredat|entrytime|tradeday|^opened|filledat|^timestamp$/);
+  if (cols.time < 0) cols.time = timeColumn(/datetime|dateandtime|date\/time|exectime|^time$|^date$|enteredat|entrytime|tradeday|^opened|filledat|^filltime$|^timestamp$/);
   // When each trade was opened, if the file says: the timing section groups trades by this.
   cols.entryTime = timeColumn(/^(enteredat|entrytime|entrydate|entrydatetime|opentime|openedat|opened|timeopened)$/);
+  // Or each trade's buy and its sell, which way round it went being a matter of which came first.
+  cols.bought = timeColumn(/^(bought|buy)(timestamp|time|at|date|datetime)$/);
+  cols.sold = timeColumn(/^(sold|sell)(timestamp|time|at|date|datetime)$/);
+  cols.twoSided = cols.bought >= 0 && cols.sold >= 0;
   cols.side = findColumn(keys, /^(side|action|b\/s|buy\/sell|buysell|direction)$/);
   cols.qty = findColumn(keys, /^(qty|quantity|size|sizeqty|filledqty|filled|shares|contracts)$/);
   cols.price = findColumn(keys, /^(price|priceusd|fillprice|execprice|executionprice|avgprice|averageprice|avgfillprice)$/);
@@ -1735,6 +1777,7 @@ function guessPlatform(keys) {
   if (has("marketpos") || (has("entryname") && has("exitname"))) return "NinjaTrader";
   if (has("exectime") && has("poseffect")) return "thinkorswim";
   if (has("tradenumber") && has("signal")) return "TradingView";
+  if (has("boughttimestamp") && has("soldtimestamp")) return "Tradovate";
   return "";
 }
 
@@ -1787,8 +1830,10 @@ function orderByTime(trades) {
 }
 
 // One result per trade. Rows sharing a position ID are one trade (Quantower lists each fill).
+// `feeEach`, for a file without fees, is what one contract pays in and out.
 function tradesFromTable(table, opt) {
   var byKey = {}, order = [], skipped = 0, dollars = false, currency = "", feeTotal = 0;
+  var each = opt.feeEach > 0 ? opt.feeEach : 0, qtyCol = table.cols ? table.cols.qty : -1, two = !!table.cols && table.cols.twoSided;
   var legs = table.cols && table.cols.legs >= 0 ? table.cols.legs : -1, entryRows = entryRowsByTrade(table);
   var entryCol = table.cols && table.cols.entryTime >= 0 ? table.cols.entryTime : -1;
   table.rows.forEach(function (r, i) {
@@ -1803,22 +1848,28 @@ function tradesFromTable(table, opt) {
       var f = parseNumber(r[c], table.delimiter);
       if (isFinite(f)) fee += Math.abs(f);
     });
+    if (each) {
+      var size = qtyCol >= 0 ? Math.abs(parseNumber(r[qtyCol], table.delimiter)) : 1;
+      // Rows of one position are fills, so each is only half of a contract's way in and out.
+      fee += each * (size > 0 ? size : 1) * (opt.group >= 0 && r[opt.group] ? 0.5 : 1);
+    }
     var key = opt.group >= 0 && r[opt.group] ? "p" + r[opt.group] : "r" + i;
     if (!byKey[key]) { byKey[key] = { pnl: 0, fee: 0, time: NaN, entry: NaN, first: i }; order.push(key); }
-    var t = byKey[key], when = opt.time >= 0 ? parseTime(r[opt.time]) : NaN;
+    var t = byKey[key], when = two ? Math.max(parseTime(r[table.cols.bought]), parseTime(r[table.cols.sold])) : opt.time >= 0 ? parseTime(r[opt.time]) : NaN;
     t.pnl += value;
     t.fee += fee;
     if (isFinite(when)) t.time = isFinite(t.time) ? Math.max(t.time, when) : when;
     // Opened: the entry time column; else the entry row of a trade in legs; else the earliest
     // fill of a position; else the trade's one time.
     var opened = entryCol >= 0 ? parseTime(r[entryCol])
+      : two ? Math.min(parseTime(r[table.cols.bought]), parseTime(r[table.cols.sold]))
       : entryRows && opt.time >= 0 && entryRows[r[table.cols.tradeNo]] ? parseTime(entryRows[r[table.cols.tradeNo]][opt.time]) : when;
     if (isFinite(opened)) t.entry = isFinite(t.entry) ? Math.min(t.entry, opened) : opened;
   });
   var trades = orderByTime(order.map(function (k) { return byKey[k]; }));
   trades.forEach(function (t) { feeTotal += t.fee; });
   return {
-    values: trades.map(function (t) { return Math.round((opt.subtractFees ? t.pnl - t.fee : t.pnl) * 1e8) / 1e8; }),
+    values: trades.map(function (t) { return Math.round((opt.subtractFees || each ? t.pnl - t.fee : t.pnl) * 1e8) / 1e8; }),
     // Each trade before fees: a net P&L column gets its fees added back. Breakevens are judged on this.
     before: trades.map(function (t) { return Math.round((opt.pnlIsNet ? t.pnl + t.fee : t.pnl) * 1e8) / 1e8; }),
     times: trades.map(function (t) { return t.time; }),
@@ -1840,14 +1891,15 @@ var FUTURES_MULTIPLIER = {
 function contractMultiplier(symbol, type) {
   var t = String(type || "").toUpperCase();
   if (t === "CALL" || t === "PUT") return { mult: 100, known: true };
-  var m = /^\/([A-Z0-9]{1,4}?)[FGHJKMNQUVXZ]\d{1,2}(?::.*)?$/.exec(String(symbol || "").toUpperCase().trim());
-  if (!m) return { mult: 1, known: true };
+  // "/ESU26" (thinkorswim) and "ESU6" (most futures platforms): no US share has a digit in its symbol.
+  var m = /^\/?([A-Z0-9]{1,4}?)[FGHJKMNQUVXZ]\d{1,2}(?::.*)?$/.exec(String(symbol || "").toUpperCase().trim());
+  if (!m || t === "STOCK" || t === "ETF") return { mult: 1, known: true, share: true };
   return FUTURES_MULTIPLIER[m[1]] ? { mult: FUTURES_MULTIPLIER[m[1]], known: true } : { mult: 1, known: false };
 }
 
 // Pair buys and sells first in, first out. A trade ends each time a position returns to flat.
-function fifoTrades(table, cols, filter) {
-  var fills = [], skipped = 0, unknown = false, delimiter = table.delimiter;
+function fifoTrades(table, cols, filter, feeEach) {
+  var each = feeEach > 0 ? feeEach : 0, feeTotal = 0, fills = [], skipped = 0, unknown = false, delimiter = table.delimiter;
   table.rows.forEach(function (r, i) {
     if (!matchesFilter(r, filter)) return;
     var rawQty = String(r[cols.qty] || "").trim(), q = parseNumber(rawQty, delimiter), p = parseNumber(r[cols.price], delimiter);
@@ -1863,14 +1915,14 @@ function fifoTrades(table, cols, filter) {
     if (!mm.known) unknown = true;
     fills.push({
       id: [symbol, cols.exp >= 0 ? r[cols.exp] : "", cols.strike >= 0 ? r[cols.strike] : "", type].join("|"),
-      q: q, p: p, mult: mm.mult, time: cols.time >= 0 ? parseTime(r[cols.time]) : NaN, first: i,
+      q: q, p: p, mult: mm.mult, share: !!mm.share, time: cols.time >= 0 ? parseTime(r[cols.time]) : NaN, first: i,
       raw: cols.time >= 0 ? r[cols.time] : "", symbol: symbol
     });
   });
   orderByTime(fills);
   var books = {}, trades = [];
   fills.forEach(function (f) {
-    var b = books[f.id] || (books[f.id] = { lots: [], pos: 0, pnl: 0, open: null }), q = f.q;
+    var b = books[f.id] || (books[f.id] = { lots: [], pos: 0, pnl: 0, done: 0, open: null }), q = f.q;
     while (Math.abs(q) > 1e-12) {
       if (Math.abs(b.pos) < 1e-12 || (b.pos > 0) === (q > 0)) {
         // The fill that opens a position from flat is where the stop lab replays the trade from.
@@ -1881,13 +1933,15 @@ function fifoTrades(table, cols, filter) {
       }
       var lot = b.lots[0], dir = lot.q > 0 ? 1 : -1, m = Math.min(Math.abs(q), Math.abs(lot.q));
       b.pnl += m * (f.p - lot.p) * dir * f.mult;
+      if (!f.share) b.done += m; // a fee per contract is not a fee per share
       lot.q -= m * dir;
       q += m * dir;
       b.pos -= m * dir;
       if (Math.abs(lot.q) < 1e-12) b.lots.shift();
       if (Math.abs(b.pos) < 1e-12) {
-        trades.push({ pnl: b.pnl, time: f.time, open: b.open, closeRaw: f.raw, closeP: f.p });
-        b.pos = 0; b.pnl = 0; b.lots = [];
+        trades.push({ pnl: b.pnl, fee: each * b.done, time: f.time, open: b.open, closeRaw: f.raw, closeP: f.p });
+        feeTotal += each * b.done;
+        b.pos = 0; b.pnl = 0; b.done = 0; b.lots = [];
       }
     }
   });
@@ -1899,11 +1953,11 @@ function fifoTrades(table, cols, filter) {
     roundTrips: trades.map(function (t) {
       return { entryRaw: t.open.raw, entryPrice: t.open.p, side: t.open.side, qty: t.open.qty, symbol: t.open.symbol, exitRaw: t.closeRaw, exitPrice: t.closeP };
     }),
-    values: trades.map(function (t) { return Math.round(t.pnl * 1e8) / 1e8; }),
+    values: trades.map(function (t) { return Math.round((t.pnl - t.fee) * 1e8) / 1e8; }),
     before: trades.map(function (t) { return Math.round(t.pnl * 1e8) / 1e8; }),
     times: trades.map(function (t) { return t.time; }),
     entryTimes: trades.map(function (t) { return t.open.time; }),
-    fees: 0,
+    fees: feeTotal,
     skipped: skipped,
     unit: "$",
     open: open,
@@ -2131,6 +2185,7 @@ function tradeEntries(table, filter) {
     exitTime: col(/^(exitedat|exittime|exitdate|exitdatetime|closetime|closedat|closed|timeclosed)$/),
     entryPrice: col(/^(entryprice|openprice|avgentryprice|averageentryprice|entry)$/),
     exitPrice: col(/^(exitprice|closeprice|avgexitprice|averageexitprice|exit)$/),
+    buyPrice: col(/^(buyprice|boughtprice)$/), sellPrice: col(/^(sellprice|soldprice)$/),
     side: col(/^(side|type|marketpos|direction|position|longshort|action|b\/s|buy\/sell)$/),
     qty: col(/^(qty|quantity|size|contracts|filledqty|shares)$/),
     symbol: col(/^(symbol|instrument|contract|contractname|ticker)$/),
@@ -2182,6 +2237,18 @@ function tradeEntries(table, filter) {
       if (!first.side || fills.length < 2) return;
       entries.push({ entry: first.stamp, exit: last.stamp, side: first.side, entryPrice: first.price, exitPrice: last.price, qty: first.qty, symbol: first.symbol });
     });
+  } else if (cols.twoSided && c.buyPrice >= 0 && c.sellPrice >= 0) {
+    // Bought and sold at the same second: which came first is not in the file, so it is left out.
+    table.rows.forEach(function (r) {
+      if (!matchesFilter(r, filter)) return;
+      var buy = readStamp(r[cols.bought]), sell = readStamp(r[cols.sold]), side = buy.clock < sell.clock ? 1 : buy.clock > sell.clock ? -1 : 0;
+      var bp = parseNumber(r[c.buyPrice], d), sp = parseNumber(r[c.sellPrice], d);
+      if (!side || !isFinite(bp) || !isFinite(sp)) return;
+      entries.push({
+        entry: side > 0 ? buy : sell, exit: side > 0 ? sell : buy, side: side, entryPrice: side > 0 ? bp : sp, exitPrice: side > 0 ? sp : bp,
+        qty: c.qty >= 0 ? Math.abs(parseNumber(r[c.qty], d)) || 1 : 1, symbol: c.symbol >= 0 ? r[c.symbol] : ""
+      });
+    });
   } else if (c.entryTime >= 0 && c.entryPrice >= 0 && c.side >= 0) {
     table.rows.forEach(function (r) {
       if (!matchesFilter(r, filter)) return;
@@ -2207,12 +2274,33 @@ function barAt(times, t, barMs) {
   return ans >= 0 && t < times[ans] + barMs ? ans : -1;
 }
 
-// Line trades up with bars. Uses UTC when both files give it, else the clock as written, trying
-// whole-hour shifts and keeping the one where most entry prices sit inside their bar.
+// The clocks the bars can be read on when the trades do not say theirs: the file's own, New York's
+// and UTC, leaving out any that is a fixed number of hours from one before it (a shift finds that).
+// With daylight saving, trades stamped in New York never sit a fixed shift from bars stamped in UTC.
+function barClocks(bars) {
+  var clocks = [bars.map(function (b) { return b.clock; })];
+  ["ny", "utc"].forEach(function (k) {
+    if (!bars.every(function (b) { return isFinite(b[k]); })) return;
+    var times = bars.map(function (b) { return b[k]; });
+    if (clocks.every(function (c) { return times.some(function (t, i) { return t - c[i] !== times[0] - c[0]; }); })) clocks.push(times);
+  });
+  return clocks;
+}
+// Line trades up with bars. Uses UTC when both files give it, else each clock the bars can be read
+// on, trying whole-hour shifts and keeping the one where most entry prices sit inside their bar.
 function alignEntries(entries, bars, barMs, tick) {
   var useUtc = entries.length > 0 && entries.every(function (e) { return isFinite(e.entry.utc); }) &&
     bars.every(function (b) { return isFinite(b.utc); });
-  var times = bars.map(function (b) { return useUtc ? b.utc : b.clock; });
+  var clocks = useUtc ? [bars.map(function (b) { return b.utc; })] : barClocks(bars), best = null;
+  clocks.forEach(function (times) {
+    var one = alignOn(entries, bars, times, barMs, tick, useUtc);
+    if (!best || one.matched.length > best.matched.length) best = one;
+  });
+  best.matched.sort(function (a, b) { return a.entryTime - b.entryTime; });
+  best.useUtc = useUtc;
+  return best;
+}
+function alignOn(entries, bars, times, barMs, tick, useUtc) {
   var shifts = useUtc ? [0] : [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6, 7, -7, 8, -8, 9, -9, 10, -10, 11, -11, 12, -12];
   var best = null;
   shifts.forEach(function (h) {
@@ -2232,8 +2320,6 @@ function alignEntries(entries, bars, barMs, tick) {
     var adjusted = alignAdjusted(entries, bars, times, barMs, tick, useUtc);
     if (adjusted && adjusted.matched.length > best.matched.length) best = adjusted;
   }
-  best.matched.sort(function (a, b) { return a.entryTime - b.entryTime; });
-  best.useUtc = useUtc;
   best.times = times;
   return best;
 }
@@ -2341,20 +2427,35 @@ function adverseExcursion(bars, times, start, side, entry, exitTime) {
   return worst;
 }
 
+// How far price went in a trade's favor before it closed. The entry bar counts only for a trade
+// that entered at its open: its earlier prices came before the entry.
+function favorableExcursion(bars, times, start, side, entry, exitTime, atOpen) {
+  var best = 0;
+  for (var j = start; j < bars.length && (j === start || times[j] <= exitTime); j++) {
+    if (j === start && !atOpen) continue;
+    var ahead = side > 0 ? bars[j].h - entry : entry - bars[j].l;
+    if (ahead > best) best = ahead;
+  }
+  return best;
+}
+
 function quantile(sorted, q) {
   if (!sorted.length) return NaN;
   var pos = (sorted.length - 1) * q, lo = Math.floor(pos), hi = Math.ceil(pos);
   return sorted[lo] + (sorted[hi] - sorted[lo]) * (pos - lo);
 }
 
-// Replay every matched trade at each stop size (in ticks) and score the results. The number of
-// setups is multiplied by the number of stops tried: picking the best stop is itself a search.
+// Replay every matched trade at each stop size in `stops`, or at each target size in `targets` with
+// the stop held at `stopTicks` (all in ticks), and score the results. The number of setups is
+// multiplied by the number of sizes tried, and by any `others` tried before on the same trades:
+// picking the best size is itself a search.
 function stopScan(aligned, bars, opt) {
-  var spec = opt.spec, rows = [], trials = opt.setups * opt.stops.length;
-  opt.stops.forEach(function (ticks) {
+  var spec = opt.spec, rows = [], byTarget = !!opt.targets, sizes = byTarget ? opt.targets : opt.stops;
+  var trials = opt.setups * (sizes.length + (opt.others || 0));
+  sizes.forEach(function (ticks) {
     var values = aligned.matched.map(function (m) {
       var r = replayBracket(bars, aligned.times, m.index, {
-        side: m.trade.side, entry: m.trade.entryPrice, stop: ticks * spec.tick, target: opt.targetTicks * spec.tick,
+        side: m.trade.side, entry: m.trade.entryPrice, stop: (byTarget ? opt.stopTicks : ticks) * spec.tick, target: (byTarget ? ticks : opt.targetTicks) * spec.tick,
         breakeven: opt.breakevenTicks * spec.tick, atOpen: m.atOpen, endTime: m.entryTime + opt.maxHoldMs, gapMs: opt.gapMs
       });
       return Math.round((r.points * (m.trade.point || spec.point) * m.trade.qty - opt.feePerContract * m.trade.qty) * 1e8) / 1e8;
@@ -2374,16 +2475,20 @@ function stopScan(aligned, bars, opt) {
 // How far winners and losers went against the entry, and how far the actual stops and targets
 // were, in ticks. Only trades with an exit time and price in the file count.
 function excursionSummary(aligned, bars, tick) {
-  var winners = [], losers = [], lossSizes = [], winSizes = [];
+  var winners = [], losers = [], lossSizes = [], winSizes = [], ahead = [];
   aligned.matched.forEach(function (m) {
     var e = m.trade, move = e.side * (e.exitPrice - e.entryPrice);
     if (!isFinite(m.exitTime) || !isFinite(move)) return;
     var mae = adverseExcursion(bars, aligned.times, m.index, e.side, e.entryPrice, m.exitTime) / tick;
     if (move > tick / 2) { winners.push(mae); winSizes.push(move / tick); }
-    else if (move < -tick / 2) { losers.push(mae); lossSizes.push(-move / tick); }
+    else if (move < -tick / 2) {
+      losers.push(mae);
+      lossSizes.push(-move / tick);
+      ahead.push(favorableExcursion(bars, aligned.times, m.index, e.side, e.entryPrice, m.exitTime, m.atOpen) / tick);
+    }
   });
   function sorted(a) { return a.slice().sort(function (x, y) { return x - y; }); }
-  return { winners: sorted(winners), losers: sorted(losers), lossSizes: sorted(lossSizes), winSizes: sorted(winSizes) };
+  return { winners: sorted(winners), losers: sorted(losers), lossSizes: sorted(lossSizes), winSizes: sorted(winSizes), ahead: sorted(ahead) };
 }
 /* lab:end */
 
@@ -2419,7 +2524,7 @@ function tradesPerDay(times) {
 //                   "intraday" the highest balance after any trade, never rising above 0
 //   dailyLoss       0 for none; a day that loses this much ends there, or fails the
 //                   evaluation when dailyLossFails is true
-//   maxDays         0 for no limit; evaluations still open then are reported as open
+//   maxDays         0 for no limit; evaluations still open then, or after `maxTrades`, are reported as open
 // opts.zeroEdge subtracts the average result from every trade: same swings, no edge.
 // Each run has its own random stream, so rule variants see the same trades in the same order.
 function simulateEvaluation(values, rules, opts) {
@@ -2435,7 +2540,7 @@ function simulateEvaluation(values, rules, opts) {
     while (!outcome && day < dayCap && taken < tradeCap) {
       day++;
       var count = perDay[Math.floor(rnd() * perDay.length)], dayPnl = 0;
-      for (var j = 0; j < count; j++) {
+      for (var j = 0; j < count && taken < tradeCap; j++) {
         var v = values[Math.floor(rnd() * n)] - shift;
         balance += v; dayPnl += v; taken++;
         if (rules.drawdown === "intraday" && balance > peak) { peak = balance; floor = Math.min(peak - rules.maxLoss, 0); }
@@ -2567,6 +2672,17 @@ function compareGroups(a, b) {
   var sa = statsFromTrades(a), sb = statsFromTrades(b);
   var se = Math.sqrt(sa.sd * sa.sd / a.length + sb.sd * sb.sd / b.length), diff = sa.mean - sb.mean;
   return { diff: diff, se: se, probABetter: se > 0 ? normCdf(diff / se) : NaN };
+}
+
+// The older and the newer half of results in time order (the newer half takes the odd one), or null
+// when a side would be under 20 or some time is missing.
+function olderNewer(values, times) {
+  var n = values.length, cut = Math.floor(n / 2);
+  if (cut < 20 || !times || times.length !== n || !times.every(function (t) { return Number.isFinite(t); })) return null;
+  return [0, 1].map(function (k) {
+    var from = k ? cut : 0, to = k ? n : cut;
+    return { values: values.slice(from, to), first: times[from], last: times[to - 1] };
+  });
 }
 /* compare:end */
 
@@ -3057,6 +3173,7 @@ function ruleProblem(rule) {
   if (!whole(rule.stopTicks, 1, 100000)) return "The stop must be at least 1 tick.";
   if (!whole(rule.targetTicks, 0, 100000) || !whole(rule.breakevenTicks, 0, 100000)) return "Target and breakeven must be 0 or more ticks.";
   if (!whole(rule.maxPerDay, 1, 50)) return "Trades a day must be 1 to 50.";
+  if (rule.slipTicks !== undefined && !(rule.slipTicks >= 0 && rule.slipTicks <= 100)) return "Slippage must be 0 to 100 ticks.";
   if (!(rule.tick > 0) || !(rule.point > 0) || !(rule.fee >= 0)) return "Pick the instrument and a fee of 0 or more.";
   return "";
 }
@@ -3140,9 +3257,11 @@ function buildTrades(bars, rule) {
         breakeven: rule.breakevenTicks * tick, atOpen: true, endTime: endTime, gapMs: Infinity
       });
       var gross = Math.round(r.points * point * 1e8) / 1e8;
+      // Slippage: the entry and a stop or time exit are market orders; a target is a resting order.
+      var slip = (rule.slipTicks || 0) * tick * point * (r.exit === "target" ? 1 : 2);
       trades.push({
         entryIndex: e, exitIndex: r.index, side: sig.side, entryPrice: entry, exitPrice: entry + sig.side * r.points,
-        exit: r.exit, before: gross, pnl: Math.round((gross - rule.fee) * 1e8) / 1e8,
+        exit: r.exit, before: gross, pnl: Math.round((gross - rule.fee - slip) * 1e8) / 1e8,
         entryTime: times[e], exitTime: times[r.index]
       });
       count++;
@@ -3153,7 +3272,7 @@ function buildTrades(bars, rule) {
 }
 
 // What makes two rules different versions: only the blanks the chosen entry uses, so editing
-// a blank that is hidden, the instrument or the fee does not count as another version tried. The
+// a blank that is hidden, the instrument, the fee or slippage does not count as another version tried. The
 // same times on another clock are another version.
 function ruleKey(rule) {
   var keys = { orb: ["rangeStart", "rangeMinutes", "until"], time: ["at"], ma: ["maBars", "from", "until"], prior: ["from", "until"] }[rule.entry] || [];
@@ -3209,10 +3328,11 @@ function parseStrategy(text, tick) {
   var m;
   // A size said either way round: "a 12-tick stop" or "stop 12 ticks". The number-first form
   // goes first (in "12 tick stop 24 tick target" the stop is 12, not 24), unless that number
-  // belongs to the word before it (in "target 24 ticks stop 12" the 24 is the target's).
+  // belongs to the word before it (in "target 24 ticks stop 12" the 24 is the target's). A comma
+  // or full stop in between ends that: in "24 ticks target, 12 ticks stop" each has its own.
   function size(words) {
     var first = "(\\d+(?:\\.\\d+)?)\\s*-?\\s*(ticks?|points?|pts?|t)\\s*-?\\s*(?:" + words + ")\\b", m = new RegExp(first, "i").exec(s);
-    if (m && !/(?:stop|loss|sl|target|tp|profit|even|entry|after|at|of)\W*$/.test(s.slice(0, m.index))) return grab(first);
+    if (m && !/(?:stop|loss|sl|target|tp|profit|even|entry|after|at|of)[^a-z0-9,.;]*$/.test(s.slice(0, m.index))) return grab(first);
     return grab("\\b(?:" + words + ")\\b\\s*(?:of|at|is|=|:)?\\s*" + NUM);
   }
 
@@ -3237,6 +3357,7 @@ function parseStrategy(text, tick) {
   if (m) { r.exitAt = time(m, 1, "exit"); out.read.push("out by " + m[1].trim()); }
   var between = grab("\\bbetween\\s+" + T + "\\s+and\\s+" + T), until = between ? null
     : grab("\\b(?:until|till|up to|no (?:new )?(?:trades?|entries) after|last entry(?: at)?|stop (?:trading|entering) at)\\s+" + T);
+  var withMove = has(/\bwith the (?:move|trend)\b/); // read before "move since 9:30" is blanked
   var since = grab("\\b(?:move|direction|change)\\s+(?:since|from)\\s+" + T);
   var after = grab("\\b(?:after|from|starting(?: at)?|since)\\s+(?:the\\s+)?(?:open(?:ing)?\\s+(?:at\\s+)?)?" + T);
   // The last entry may not default past the exit time the trader gave.
@@ -3258,7 +3379,7 @@ function parseStrategy(text, tick) {
   }
 
   // Direction.
-  var fade = has(/\bfade\b|\bagainst\b|\bopposite\b|\bcounter\b|\brevers/), follow = has(/\bwith the (?:move|trend)\b|\bfollow|\bmomentum\b|\bsame direction\b/);
+  var fade = has(/\bfade\b|\bagainst\b|\bopposite\b|\bcounter\b|\brevers/), follow = withMove || has(/\bwith the (?:move|trend)\b|\bfollow|\bmomentum\b|\bsame direction\b/);
   var both = has(/\blong (?:or|and|\/) short\b|\bshort (?:or|and|\/) long\b|\bboth (?:ways|directions|sides)\b|\beither (?:way|direction)\b/);
   var up = has(/\b(?:long|buy|buys|buying|bullish)\b/), down = has(/\b(?:short|sell|sells|selling|bearish)\b/);
   if (r.entry === "time") {
@@ -3441,6 +3562,7 @@ function describeRule(rule) {
       });
       $("chk-fees").checked = result.subtractFees;
       $("fees-row").hidden = !t.cols.fees.length || t.kind !== "pnl";
+      $("in-fee-each").value = "";
       $("fees-text").textContent = "Subtract fees (" + t.cols.fees.map(function (c) { return t.header[c]; }).join(" + ") + ")";
     }
     compareFresh = true;
@@ -3466,7 +3588,22 @@ function describeRule(rule) {
     reader.readAsText(file);
   }
 
+  // What the trader says a contract costs in and out, when neither a fee column nor a net P&L has it.
+  function feesMissing() {
+    var t = source && source.table, pick = $("sel-pnl").value;
+    return !!t && (pick === "fifo" || (!t.cols.fees.length && pnlRank(t.cols.keys[+pick]) !== 3));
+  }
+  function feeEach() {
+    var v = +$("in-fee-each").value;
+    return feesMissing() && v > 0 && v <= 1000 ? v : 0;
+  }
+  // Why a list of results cannot be judged, or "".
+  function statsProblem(stats, values) {
+    if (values.some(function (v) { return Math.abs(v) > 1e12; })) return "Some of these numbers are too large to be trade results.";
+    return stats.sd > 0 ? "" : "Every trade has the same result, so there is nothing to measure.";
+  }
   function importInput() {
+    $("fee-each-row").hidden = !feesMissing();
     if (!source) return { error: "Drop in a CSV file, or have a look at the example." };
     var t = source.table;
     if (!t) {
@@ -3481,9 +3618,10 @@ function describeRule(rule) {
     if (!t) return { error: "No profit/loss column or buy and sell fills were found in " + source.name + ". An export of your closed trades should work." };
     var f = $("sel-filter").value, bar = f.indexOf("|");
     var filter = f ? { col: +f.slice(0, bar), value: f.slice(bar + 1) } : null;
-    var pick = $("sel-pnl").value, res = pick === "fifo"
-      ? fifoTrades(t, t.cols, filter)
+    var each = feeEach(), pick = $("sel-pnl").value, res = pick === "fifo"
+      ? fifoTrades(t, t.cols, filter, each)
       : tradesFromTable(t, {
+        feeEach: each,
         pnl: +pick, fees: t.cols.fees, subtractFees: $("chk-fees").checked, pnlIsNet: pnlRank(t.cols.keys[+pick]) === 3,
         filter: filter, group: t.cols.group, time: t.cols.time
       });
@@ -3492,7 +3630,7 @@ function describeRule(rule) {
     if (t.dayFirst) notes.push("Dates are read day first (25/06 is 25 June).");
     if (t.cols.group >= 0 && pick !== "fifo") notes.push("Fills with the same position ID count as one trade.");
     if (res.skipped) notes.push(res.skipped + (res.skipped === 1 ? " row was" : " rows were") + " skipped (no number in the P&L column).");
-    if (pick === "fifo") notes.push("Buys and sells paired first in, first out. Fees are not in this file, so results are before fees.");
+    if (pick === "fifo") notes.push("Buys and sells paired first in, first out." + (each ? "" : " Fees are not in this file, so results are before fees."));
     if (res.open) notes.push(res.open + (res.open === 1 ? " position is" : " positions are") + " still open and not counted.");
     if (res.unknownMultiplier) notes.push("Some futures contracts were not recognised, so their results are in points.");
     if (!filter && t.cols.legs >= 0 && t.cols.filters.some(function (x) { return /signal/.test(t.cols.keys[x.col]); })) {
@@ -3507,11 +3645,12 @@ function describeRule(rule) {
     var n = res.values.length;
     if (n < 10) return { error: n ? "Only " + n + (n === 1 ? " trade" : " trades") + " match. At least 10 are needed." : "No trades match this filter." };
     var stats = statsFromTrades(res.values);
-    if (!(stats.sd > 0)) return { error: "Every trade has the same result, so there is nothing to measure." };
+    var problem = statsProblem(stats, res.values);
+    if (problem) return { error: problem };
     // Futures platforms report results in US dollars even when the cells carry no $ sign.
     var unit = res.unit || (source.platform || source.example ? "$" : "");
-    return { stats: stats, values: res.values, before: res.before, times: res.times, entryTimes: res.entryTimes, trades: n, unit: unit, digits: 2, fees: res.fees, feesOn: pick !== "fifo" && $("chk-fees").checked && t.cols.fees.length > 0,
-      feesIn: pick !== "fifo" && t.cols.fees.length > 0 && ($("chk-fees").checked || pnlRank(t.cols.keys[+pick]) === 3), label: source.example ? "Example file" : source.name };
+    return { stats: stats, values: res.values, before: res.before, times: res.times, entryTimes: res.entryTimes, trades: n, unit: unit, digits: 2, fees: res.fees, feesOn: each > 0 || (pick !== "fifo" && $("chk-fees").checked && t.cols.fees.length > 0),
+      feesIn: each > 0 || pick !== "fifo" && t.cols.fees.length > 0 && ($("chk-fees").checked || pnlRank(t.cols.keys[+pick]) === 3), label: source.example ? "Example file" : source.name };
   }
 
   function pasteInput() {
@@ -3521,7 +3660,8 @@ function describeRule(rule) {
       : "Dollars, points or R all work, as long as every trade uses the same one.";
     if (n < 10) return { error: n ? "Paste at least 10 trades. You have " + n + "." : "Paste one result per line, and your verdict appears." };
     var stats = statsFromTrades(parsed.values);
-    if (!(stats.sd > 0)) return { error: "Every trade has the same result, so there is nothing to measure." };
+    var problem = statsProblem(stats, parsed.values);
+    if (problem) return { error: problem };
     return { stats: stats, values: parsed.values, before: null, trades: n, unit: "", digits: Math.abs(stats.mean) >= 100 ? 0 : 2, label: "Pasted trades" };
   }
 
@@ -3531,10 +3671,11 @@ function describeRule(rule) {
     var b = builtResult;
     if (!b) return { error: "Once you've tested a rule in the strategy builder, its trades show up here." };
     var stats = statsFromTrades(b.values);
-    if (!(stats.sd > 0)) return { error: "Every trade has the same result, so there is nothing to measure." };
+    var problem = statsProblem(stats, b.values);
+    if (problem) return { error: problem };
     return {
       stats: stats, values: b.values, before: b.before, times: b.times, entryTimes: b.times, trades: b.values.length, unit: "$", digits: 2,
-      fees: b.fees, feesOn: b.fees > 0, label: "Strategy builder"
+      fees: b.fees, feesOn: b.fees > 0, feesName: b.slip ? "Fees and slippage subtracted" : "", label: "Strategy builder"
     };
   }
 
@@ -3627,7 +3768,7 @@ function describeRule(rule) {
       html += row("Largest win / loss", money(sum.largestWin, u, d) + " / " + money(sum.largestLoss, u, d));
       html += row("Longest losing streak", whole(sum.longestLosingStreak) + (sum.longestLosingStreak === 1 ? " trade" : " trades"));
       html += row("Max drawdown", money(-sum.maxDrawdown, u, d), sum.maxDrawdown > 0 ? "neg" : "");
-      if (s.feesOn) html += row("Fees subtracted", money(s.fees, u, d));
+      if (s.feesOn) html += row(s.feesName || "Fees subtracted", money(s.fees, u, d));
     } else if (s.shared) {
       var r = s.shared, frac = function (x) { return isFinite(x) ? Math.round(x * 1000) / 10 + "%" : "–"; };
       html += row("Trades", whole(r.trades));
@@ -3812,8 +3953,11 @@ function describeRule(rule) {
   }
 
   /* ---------- stop lab ---------- */
-  var lab = null, labTargetEdited = false, labRangeEdited = false, labKey = "", labFromExample = false;
-  var LAB_EMPTY = '<p class="note">Add your trades above and a bar file here, and you\'ll see how different stops would have done.</p>';
+  var lab = null, labTargetEdited = false, labStopEdited = false, labRangeEdited = false, labKey = "", labFromExample = false;
+  // What is being tested, and how many sizes of each have been tried on the current trades: trying
+  // targets after stops is one longer search, so each counts against the other.
+  var labTests = "stop", labSetUp = "", labTried = { stop: 0, target: 0 };
+  var LAB_EMPTY = '<p class="note">Add your trades above and a bar file here, and you\'ll see how different stops and targets would have done.</p>';
 
   (function () {
     var sel = $("lab-instrument");
@@ -3828,9 +3972,9 @@ function describeRule(rule) {
   function labExampleSettings() {
     var both = !!(source && source.example && lab && lab.example);
     if (both === labFromExample) return;
-    labFromExample = labTargetEdited = both;
+    labFromExample = labTargetEdited = labStopEdited = both;
     $("lab-be").value = both ? 12 : 0;
-    if (both) $("lab-target").value = 24;
+    if (both) { $("lab-target").value = 24; $("lab-stop").value = 12; }
     labKey = "";
   }
 
@@ -3924,52 +4068,61 @@ function describeRule(rule) {
     }
 
     var ex = excursionSummary(aligned, bars, spec.tick);
-    var key = source.name + "|" + f;
-    if (key !== labKey) {
+    var key = source.name + "|" + f, byTarget = labTests === "target", sizesNow = byTarget ? ex.winSizes : ex.lossSizes, what = byTarget ? "target" : "stop";
+    if (key !== labKey) labTried = { stop: 0, target: 0 };
+    if (key !== labKey || what !== labSetUp) {
       labKey = key;
+      labSetUp = what;
       if (!labTargetEdited && ex.winSizes.length) $("lab-target").value = Math.max(1, Math.round(quantile(ex.winSizes, 0.5)));
-      // Stops to try: from about a third of the stop used now to about two and a half times it,
+      if (!labStopEdited && ex.lossSizes.length) $("lab-stop").value = Math.max(1, Math.round(quantile(ex.lossSizes, 0.5)));
+      // Sizes to try: from about a third of the one used now to about two and a half times it,
       // in roughly 15 steps, unless the trader set the range.
-      if (!labRangeEdited && ex.lossSizes.length) {
-        var usual = quantile(ex.lossSizes, 0.5), lo = Math.max(1, Math.round(usual * 0.3)), hi = Math.min(400, Math.max(lo + 4, Math.round(usual * 2.5)));
+      if (!labRangeEdited && sizesNow.length) {
+        var usual = quantile(sizesNow, 0.5), lo = Math.max(1, Math.round(usual * 0.3)), hi = Math.min(2000, Math.max(lo + 4, Math.round(usual * 2.5)));
         $("lab-from").value = lo;
         $("lab-to").value = hi;
         $("lab-step").value = Math.max(1, Math.round((hi - lo) / 15));
       }
     }
-    var from = labInt("lab-from", 1, 400, 4), to = labInt("lab-to", from, 400, Math.max(from, 40)), step = labInt("lab-step", 1, 100, 2);
+    var from = labInt("lab-from", 1, 2000, 4), to = labInt("lab-to", from, 2000, Math.max(from, 40)), step = labInt("lab-step", 1, 500, 2);
     var stops = [];
     for (var s = from; s <= to && stops.length < 60; s += step) stops.push(s);
     // Fees in the file are per trade; a trade of 2 contracts paid twice. Spread them per contract.
     // A net P&L column has them taken off already, so the replay takes them off too.
     var contracts = all.reduce(function (sum, e) { return sum + e.qty; }, 0);
-    var feePerContract = view && view.feesIn && contracts > 0 ? view.fees / contracts : 0;
+    var feePerContract = feeEach() || (view && view.feesIn && contracts > 0 ? view.fees / contracts : 0);
+    labTried[what] = stops.length;
+    var others = labTried[byTarget ? "stop" : "target"], stopTicks = labInt("lab-stop", 1, 2000, 12);
     var scan = stopScan(aligned, bars, {
-      spec: spec, stops: stops, targetTicks: labInt("lab-target", 0, 2000, 24), breakevenTicks: labInt("lab-be", 0, 2000, 0),
+      spec: spec, stops: byTarget ? null : stops, targets: byTarget ? stops : null, stopTicks: stopTicks, others: others,
+      targetTicks: labInt("lab-target", 0, 2000, 24), breakevenTicks: labInt("lab-be", 0, 2000, 0),
       maxHoldMs: labInt("lab-hold", 1, 1440, 240) * 60000, gapMs: Math.max(30 * p.barMs, 30 * 60000), setups: setups(), feePerContract: feePerContract
     });
     var rows = scan.rows.filter(function (r) { return isFinite(r.mean); });
-    if (!rows.length) return stop("Not enough trades to compare stops.");
+    if (!rows.length) return stop("Not enough trades to compare " + what + "s.");
     err.hidden = true;
 
     var unit = "$", best = rows.reduce(function (a, b) { return b.mean > a.mean ? b : a; });
-    var current = ex.lossSizes.length ? quantile(ex.lossSizes, 0.5) : NaN;
+    var current = sizesNow.length ? quantile(sizesNow, 0.5) : NaN;
+    // "A 12-tick stop" but "an 8-tick stop".
+    function a(ticks) { return (/^(8|11$|18$)/.test(String(ticks)) ? "An " : "A "); }
+    var counted = stops.length + " " + what + " sizes" + (others ? " and " + others + (byTarget ? " stop" : " target") + " sizes" : "");
     var now = isFinite(current) ? rows.reduce(function (a, b) { return Math.abs(b.ticks - current) < Math.abs(a.ticks - current) ? b : a; }) : null;
     var lines = [];
     // The answer first, in one sentence; the reasons follow.
     var same = now && best.ticks === now.ticks;
-    lines.push('<p class="lead">' + (!(best.mean > 0) ? "No stop size made these trades profitable in the replay, so a different stop on its own wouldn't turn this around."
+    lines.push('<p class="lead">' + (!(best.mean > 0) ? "No " + what + " size made these trades profitable in the replay, so a different " + what + " on its own wouldn't turn this around."
       : best.chance >= 0.95
-      ? (same ? "Your stop of about " + best.ticks + " ticks did best, and that holds up." : "A " + best.ticks + "-tick stop did best, and that holds up after counting every size tried.")
-      : best.chance >= 0.5 ? "A " + best.ticks + "-tick stop did best, but that isn't proven yet."
-      : "No reason to change your stop: no size stands out from random variation.") + "</p>");
+      ? (same ? "Your " + what + " of about " + best.ticks + " ticks did best, and that holds up." : a(best.ticks) + best.ticks + "-tick " + what + " did best, and that holds up after counting every size tried.")
+      : best.chance >= 0.5 ? a(best.ticks) + best.ticks + "-tick " + what + " did best, but that isn't proven yet."
+      : "No reason to change your " + what + ": no size stands out from random variation.") + "</p>");
     function shiftText(min) {
       var a = Math.abs(min), h = Math.floor(a / 60), mm = a % 60;
       return (min > 0 ? "+" : "−") + (h ? h + " h" : "") + (h && mm ? " " : "") + (mm ? mm + " min" : "");
     }
     lines.push("<p>Replayed " + whole(m) + " of " + whole(entries.length) + " trades on " + whole(bars.length) + " bars of " + root +
       (aligned.shiftMinutes ? " (trade times shifted " + shiftText(aligned.shiftMinutes) + " to match the bars)" : "") +
-      ", with " + stops.length + " stop sizes from " + stops[0] + " to " + stops[stops.length - 1] + " ticks.</p>");
+      ", with " + stops.length + " " + what + " sizes from " + stops[0] + " to " + stops[stops.length - 1] + " ticks" + (byTarget ? " and a " + stopTicks + "-tick stop" : "") + ".</p>");
     if (own.left) {
       lines.push("<p>" + whole(own.left) + (own.left === 1 ? " trade" : " trades") + " in other contracts left out: these bars are for " + marketOf(root) + ".</p>");
     }
@@ -3982,35 +4135,41 @@ function describeRule(rule) {
         ". Moving every price by the same amount leaves every move, and so every result, unchanged.</p>");
     }
     if (isFinite(current)) {
-      lines.push("<p>Your losing trades closed about <strong>" + Math.round(current) + " ticks</strong> against you, so that is roughly your stop now.</p>");
+      lines.push(byTarget
+        ? "<p>Your winning trades closed about <strong>" + Math.round(current) + " ticks</strong> in your favor, so that is roughly your target now.</p>"
+        : "<p>Your losing trades closed about <strong>" + Math.round(current) + " ticks</strong> against you, so that is roughly your stop now.</p>");
     }
-    if (ex.winners.length >= 5) {
+    if (byTarget && ex.ahead.length >= 5) {
+      var half = Math.floor(quantile(ex.ahead, 0.5));
+      if (half >= 1) lines.push("<p>Half of your losing trades were at least <strong>" + half + " ticks</strong> ahead at some point before closing.</p>");
+    }
+    if (!byTarget && ex.winners.length >= 5) {
       var p90 = Math.ceil(quantile(ex.winners, 0.9));
       lines.push("<p>9 in 10 of your winners never went more than <strong>" + p90 + " ticks</strong> against you before closing. A stop tighter than that would have cut some of them off.</p>");
     }
     var verdict;
     if (best.chance >= 0.95) {
-      verdict = "A <strong>" + best.ticks + "-tick</strong> stop did best (" + money(best.mean, unit, 2, true) + " per trade), and it holds up: " + aPct(best.chance) +
-        " probability the edge is real even after counting all " + stops.length + " stop sizes tried.";
+      verdict = a(best.ticks) + "<strong>" + best.ticks + "-tick</strong> " + what + " did best (" + money(best.mean, unit, 2, true) + " per trade), and it holds up: " + aPct(best.chance) +
+        " probability the edge is real even after counting all " + counted + " tried.";
     } else if (best.chance >= 0.5) {
-      verdict = "A <strong>" + best.ticks + "-tick</strong> stop did best (" + money(best.mean, unit, 2, true) + " per trade). After counting the " + stops.length +
-        " stop sizes tried it is promising, not proven (" + pct(best.chance) + ").";
+      verdict = a(best.ticks) + "<strong>" + best.ticks + "-tick</strong> " + what + " did best (" + money(best.mean, unit, 2, true) + " per trade). After counting the " + counted +
+        " tried it is promising, not proven (" + pct(best.chance) + ").";
     } else {
-      verdict = "<strong>No stop size stands out from random variation.</strong> The best, " + best.ticks + " ticks, made " + money(best.mean, unit, 2, true) +
-        " per trade, but after counting the " + stops.length + " sizes tried the probability of a real edge is only " + pct(best.chance) +
-        ". Changing your stop because of this replay would be fitting it to noise.";
+      verdict = "<strong>No " + what + " size stands out from random variation.</strong> The best, " + best.ticks + " ticks, made " + money(best.mean, unit, 2, true) +
+        " per trade, but after counting the " + counted + " tried the probability of a real edge is only " + pct(best.chance) +
+        ". Changing your " + what + " because of this replay would be fitting it to noise.";
     }
     lines.push("<p>" + verdict + "</p>");
     if (now && view && view.values) {
       // The file's average covers every trade in it, so it only compares when none was left out.
-      lines.push("<p>At about your current stop (" + now.ticks + " ticks) the replay made " + money(now.mean, unit, 2, true) + " per trade" + (own.left
+      lines.push("<p>At about your current " + what + " (" + now.ticks + " ticks) the replay made " + money(now.mean, unit, 2, true) + " per trade" + (own.left
         ? ". Your file's own average isn't shown beside it, because it also covers the trades left out.</p>"
         : "; your file shows " + money(view.stats.mean, view.unit, 2, true) +
-          ". If those differ a lot, Adjust the test lets you match the target and stop-to-entry to how you actually trade.</p>"));
+          ". If those differ a lot, Adjust the test lets you match the " + (byTarget ? "stop" : "target") + " and stop-to-entry to how you actually trade.</p>"));
     }
     out.innerHTML = lines.join("");
 
-    var html = "<thead><tr><th scope=\"col\">Stop</th><th scope=\"col\">Risk</th><th scope=\"col\">Win rate</th><th scope=\"col\">Avg / trade</th><th scope=\"col\">Net</th><th scope=\"col\">Max DD</th><th scope=\"col\">Probability it's real</th></tr></thead><tbody>";
+    var html = "<thead><tr><th scope=\"col\">" + (byTarget ? "Target" : "Stop") + "</th><th scope=\"col\">" + (byTarget ? "Reward" : "Risk") + "</th><th scope=\"col\">Win rate</th><th scope=\"col\">Avg / trade</th><th scope=\"col\">Net</th><th scope=\"col\">Max DD</th><th scope=\"col\">Probability it's real</th></tr></thead><tbody>";
     rows.forEach(function (r) {
       var cls = (r === now ? "now " : "") + (r === best ? "best" : "");
       html += '<tr class="' + cls.trim() + '"><th scope="row">' + r.ticks + (r === now ? " · now" : "") + (r === best ? " · best" : "") + "</th>" +
@@ -4026,8 +4185,9 @@ function describeRule(rule) {
     setTradeChart("lab", aligned.matched.map(function (m) {
       var tr = m.trade, gone = isFinite(m.exitTime) ? Math.max(m.index, lastBarAt(aligned.times, m.exitTime)) : m.index;
       return { from: m.index, to: gone, side: tr.side, entry: tr.entryPrice, exit: tr.exitPrice, pnl: (tr.exitPrice - tr.entryPrice) * tr.side * (tr.point || spec.point) * tr.qty,
-        stop: now ? tr.entryPrice - tr.side * now.ticks * spec.tick : NaN, target: NaN };
-    }), bars, tickDecimals(spec.tick));
+        stop: byTarget ? tr.entryPrice - tr.side * stopTicks * spec.tick : now ? tr.entryPrice - tr.side * now.ticks * spec.tick : NaN,
+        target: byTarget && now ? tr.entryPrice + tr.side * now.ticks * spec.tick : NaN };
+    }), bars, tickDecimals(spec.tick), function (i) { return aligned.useUtc ? bars[i].clock : aligned.times[i] - (aligned.shiftMinutes || 0) * 60000; });
   }
   function tickDecimals(tick) { return (String(tick).split(".")[1] || "").length; }
 
@@ -4073,7 +4233,6 @@ function describeRule(rule) {
   function builderClock() {
     var note = $("b-clock-note"), choice = clockChoice(), text = "";
     $("b-clock-field").hidden = !choice;
-    $("b-clock-field").parentNode.classList.toggle("clocked", choice);
     if (otherClock()) {
       var a = lab.parsed.ahead, ny = builderNewYork(), fixed = a[0] === a[1], h = Math.abs(a[0]);
       var there = fixed ? hourText(((570 + a[0] * 60) % 1440 + 1440) % 1440) : "";
@@ -4099,7 +4258,8 @@ function describeRule(rule) {
       from: parseClock($(entry === "time" ? "b-move-from" : "b-from").value), until: parseClock($("b-until").value),
       maBars: int("b-ma"), exitAt: parseClock($("b-exit").value), stopTicks: int("b-stop"), targetTicks: int("b-target"),
       breakevenTicks: int("b-be"), maxPerDay: int("b-max"), tick: spec.tick, point: spec.point,
-      fee: $("b-fee").value === "" ? NaN : +$("b-fee").value, newYork: builderNewYork()
+      fee: $("b-fee").value === "" ? NaN : +$("b-fee").value, newYork: builderNewYork(),
+      slipTicks: $("b-slip").value === "" ? 0 : +$("b-slip").value
     };
   }
 
@@ -4212,6 +4372,7 @@ function describeRule(rule) {
     }
     var r = o.result;
     $("b-rule").textContent = r.sentence;
+    if (r.rule.slipTicks > 0) read.appendChild(Object.assign(document.createElement("li"), { textContent: "slippage " + r.rule.slipTicks + (r.rule.slipTicks === 1 ? " tick" : " ticks") + " per market fill" }));
     if (o.reading) {
       o.reading.read.forEach(function (x) { read.appendChild(Object.assign(document.createElement("li"), { textContent: x })); });
       o.reading.assumed.forEach(function (x) { read.appendChild(Object.assign(document.createElement("li"), { className: "assumed", textContent: x })); });
@@ -4225,7 +4386,7 @@ function describeRule(rule) {
       else if (r.chance >= 0.5) para(aPct(r.chance) + " probability the edge is real, " + counted, "Promising, not proven:");
       else para("only " + aPct(r.chance) + " probability the edge is real, " + counted, "Consistent with chance:");
       [["Trades", whole(r.n), "on " + whole(r.days) + " days"],
-       ["Net after fees", money(sum.total, "$", 0, true), money(st.mean, "$", 2, true) + " a trade"],
+       [r.rule.slipTicks > 0 ? "Net after costs" : "Net after fees", money(sum.total, "$", 0, true), money(st.mean, "$", 2, true) + " a trade"],
        ["Win rate", Math.round(sum.wins / r.n * 100) + "%", sum.wins + " won · " + sum.losses + " lost · " + sum.breakevens + " even"],
        ["Probability it's real", isFinite(r.chance) ? pct(r.chance) : "–", r.tried + (r.tried === 1 ? " version" : " versions") + " counted"]
       ].forEach(function (k) {
@@ -4250,11 +4411,11 @@ function describeRule(rule) {
       table.innerHTML = html + "</tbody>";
     }
     $("b-open").hidden = r.n < 10;
-    var k = r.rule.tick;
+    var k = r.rule.tick, bars = lab.parsed.bars;
     setTradeChart("b", r.trades.map(function (t) {
       return { from: t.entryIndex, to: t.exitIndex, side: t.side, entry: t.entryPrice, exit: t.exitPrice, pnl: t.pnl, how: { stop: "stopped", target: "target hit", time: "closed on time" }[t.exit],
         stop: t.entryPrice - t.side * r.rule.stopTicks * k, target: r.rule.targetTicks > 0 ? t.entryPrice + t.side * r.rule.targetTicks * k : NaN };
-    }), lab.parsed.bars, tickDecimals(k), r.rule.newYork);
+    }), bars, tickDecimals(k), function (i) { return barClock(bars[i], r.rule.newYork); });
   }
 
   // A small running-profit line for the reply card. Only numbers go into the markup.
@@ -4274,8 +4435,9 @@ function describeRule(rule) {
   // Two of them, "b" in the builder and "lab" in the stop lab. A trade is the bars it opened and
   // closed on, its side and prices, and the stop and target if it had them.
   var tradeCharts = { b: null, lab: null };
-  function setTradeChart(id, trades, bars, decimals, newYork) {
-    tradeCharts[id] = trades && trades.length ? { trades: trades, bars: bars, at: trades.length - 1, decimals: decimals, newYork: newYork } : null;
+  // `clockAt` gives the time to show for a bar by its number.
+  function setTradeChart(id, trades, bars, decimals, clockAt) {
+    tradeCharts[id] = trades && trades.length ? { trades: trades, bars: bars, at: trades.length - 1, decimals: decimals, clockAt: clockAt } : null;
     $(id + "-chart").hidden = !tradeCharts[id];
     if (tradeCharts[id]) showTrade(id, 0);
   }
@@ -4303,7 +4465,7 @@ function describeRule(rule) {
       parts.push('<line class="gridline" x1="' + l + '" x2="' + (W - r) + '" y1="' + y(p).toFixed(1) + '" y2="' + y(p).toFixed(1) + '"/><text class="tick" x="' + (W - r + 8) + '" y="' + (y(p) + 4).toFixed(1) + '">' + price(p) + "</text>");
     }
     var every = Math.max(1, Math.floor(list.length / (narrow ? 3 : 6)));
-    for (q = Math.floor(every / 2); q < list.length; q += every) parts.push('<text class="tick" text-anchor="middle" x="' + px(q).toFixed(1) + '" y="' + (H - 9) + '">' + clockText(minuteOfDay(barClock(bars[list[q].from], t.newYork))) + "</text>");
+    for (q = Math.floor(every / 2); q < list.length; q += every) parts.push('<text class="tick" text-anchor="middle" x="' + px(q).toFixed(1) + '" y="' + (H - 9) + '">' + clockText(minuteOfDay(t.clockAt(list[q].from))) + "</text>");
     function level(value, cls) {
       if (isFinite(value)) parts.push('<line class="level ' + cls + '" x1="' + xe.toFixed(1) + '" x2="' + Math.max(xx, xe + 40).toFixed(1) + '" y1="' + y(value).toFixed(1) + '" y2="' + y(value).toFixed(1) + '"/>');
     }
@@ -4316,7 +4478,7 @@ function describeRule(rule) {
     if (isFinite(tr.exit)) parts.push('<rect class="leave" x="' + (xx - 6).toFixed(1) + '" y="' + (y(tr.exit) - 6).toFixed(1) + '" width="12" height="12"/>');
     svg.innerHTML = parts.join("");
     var result = isFinite(tr.pnl) ? " · " + money(tr.pnl, "$", 2, true) : "";
-    $(id + "-chart-title").textContent = "Trade " + whole(t.at + 1) + " of " + whole(t.trades.length) + " · " + date(barClock(bars[tr.from], t.newYork)) + " · " + (tr.side > 0 ? "Long" : "Short") + " " + price(tr.entry) +
+    $(id + "-chart-title").textContent = "Trade " + whole(t.at + 1) + " of " + whole(t.trades.length) + " · " + date(t.clockAt(tr.from)) + " · " + (tr.side > 0 ? "Long" : "Short") + " " + price(tr.entry) +
       (isFinite(tr.exit) ? " to " + price(tr.exit) : "") + (tr.how ? " · " + tr.how : "") + result;
     svg.setAttribute("aria-label", $(id + "-chart-title").textContent + ". Price bars around the trade, with its entry and exit marked.");
   }
@@ -4398,7 +4560,7 @@ function describeRule(rule) {
     if (!b || b.trades.length < 10) return;
     builtResult = {
       values: b.trades.map(function (t) { return t.pnl; }), before: b.trades.map(function (t) { return t.before; }),
-      times: b.trades.map(function (t) { return t.entryTime; }), fees: b.fee * b.trades.length, sentence: b.sentence
+      times: b.trades.map(function (t) { return t.entryTime; }), fees: b.trades.reduce(function (sum, t) { return sum + t.before - t.pnl; }, 0), slip: b.rule.slipTicks > 0, sentence: b.sentence
     };
     $("built-text").textContent = b.sentence;
     $("in-setups").value = Math.max(setups(), b.tried);
@@ -4409,8 +4571,9 @@ function describeRule(rule) {
   /* ---------- strategy comparison ---------- */
   function tradesFor(t, filter) {
     var pick = $("sel-pnl").value;
-    if (pick === "fifo") return fifoTrades(t, t.cols, filter);
+    if (pick === "fifo") return fifoTrades(t, t.cols, filter, feeEach());
     return tradesFromTable(t, {
+      feeEach: feeEach(),
       pnl: +pick, fees: t.cols.fees, subtractFees: $("chk-fees").checked, pnlIsNet: pnlRank(t.cols.keys[+pick]) === 3,
       filter: filter, group: t.cols.group, time: t.cols.time
     });
@@ -4426,7 +4589,7 @@ function describeRule(rule) {
   }
   function fillCompare() {
     var keep = compareFresh ? [] : [$("compare-a").value, $("compare-b").value];
-    var t = mode === "import" && source && source.table ? source.table : null, hasView = !!(view && view.values);
+    var t = mode === "import" && source && source.table ? source.table : null, hasView = !!(view && view.values), halves = hasView && olderNewer(view.values, view.times);
     compareFresh = false;
     ["compare-a", "compare-b"].forEach(function (id) {
       var sel = $(id);
@@ -4438,6 +4601,7 @@ function describeRule(rule) {
         sel.appendChild(g);
       }
       if (hasView) group("Now in the check", [["cur", currentLabel()]]);
+      if (halves) group("Is it fading?", [["half:0", "Older half of these trades"], ["half:1", "Newer half of these trades"]]);
       if (saved.length) group("Saved strategies", saved.map(function (s) { return ["s:" + s.id, s.name]; }));
       if (t) t.cols.filters.forEach(function (f) { group(f.name, f.values.map(function (v, i) { return [f.col + "|" + v, f.labels[i]]; })); });
     });
@@ -4448,6 +4612,7 @@ function describeRule(rule) {
       // The example shows its two strategies; your own file is set against your first saved one.
       if (first && first.values.length > 1 && (source.example || !saved.length)) { a = first.col + "|" + first.values[0]; b = first.col + "|" + first.values[1]; }
       else if (saved.length && hasView) { a = "cur"; b = "s:" + saved[0].id; }
+      else if (halves) { a = "half:0"; b = "half:1"; }
       else { a = all[0] || ""; b = all[1] || a; }
     }
     $("compare-a").value = a;
@@ -4457,6 +4622,10 @@ function describeRule(rule) {
   // group of rows in the loaded file.
   function comparePick(value) {
     if (value === "cur") return view && view.values ? { kind: "cur", name: currentLabel(), values: view.values, unit: view.unit, setups: setups() } : null;
+    if (value.indexOf("half:") === 0) {
+      var h = view && view.values ? olderNewer(view.values, view.times) : null, part = h && h[+value.slice(5)];
+      return part ? { kind: "half", name: value === "half:0" ? "Older half" : "Newer half", values: part.values, unit: view.unit, setups: setups(), first: part.first, last: part.last } : null;
+    }
     if (value.indexOf("s:") === 0) {
       var s = savedById(saved, value.slice(2));
       return s ? { kind: "saved", name: s.name, values: s.values, unit: s.unit, setups: s.setups } : null;
@@ -4487,6 +4656,7 @@ function describeRule(rule) {
     if (!picks[0] || !picks[1]) { para("Pick two groups to compare.", "note"); return; }
     var kinds = picks.map(function (p) { return p.kind; }).sort().join(" ");
     if (kinds === "cur group") { para("The trades in the check and a group from the same file overlap, so comparing them wouldn't be fair. Two groups from the file, or a saved strategy, would work.", "note"); return; }
+    if (kinds === "cur half" || kinds === "group half") { para("One half of your trades overlaps the other group, so comparing them wouldn't be fair. The older half against the newer half would work.", "note"); return; }
     if (kinds === "group group" && picks[0].col !== picks[1].col) {
       para("These groups come from different columns, so one trade can be in both (" + picks[0].name + " and " + picks[1].name + " at once). Two values from the same column would make a fair test.", "note");
       return;
@@ -4504,9 +4674,19 @@ function describeRule(rule) {
     var names = picks.map(function (pick) { return pick.name; });
     if (names[0] === names[1]) names = picks.map(function (pick) { return pick.name + (pick.kind === "saved" ? " (saved)" : pick.kind === "cur" ? " (check)" : " (file)"); });
     var better = aWins ? names[0] : names[1], worse = aWins ? names[1] : names[0];
+    if (kinds === "half half") {
+      var older = picks[0].first <= picks[1].first ? 0 : 1, newer = 1 - older, faded = older ? 1 - c.probABetter : c.probABetter;
+      para("Your newer " + whole(sets[newer].length) + " trades averaged " + money(info[newer].mean, u, 2, true) + " a trade; the older " + whole(sets[older].length) + " averaged " + money(info[older].mean, u, 2, true) + ".", "lead");
+      para("Older: " + date(picks[older].first) + " to " + date(picks[older].last) + ". Newer: " + date(picks[newer].first) + " to " + date(picks[newer].last) + ". " + (info[newer].mean >= info[older].mean
+        ? "Nothing here suggests the edge is fading."
+        : "The probability the edge has really weakened, rather than varied, is " + pct(faded) + ". " +
+          (faded >= 0.95 ? "That is strong evidence of a change." : faded >= 0.8 ? "It leans that way, but is not proven." : "That is within normal variation.")) +
+        " Checking often will show a fade by chance now and then.");
+    } else {
     para(better + " averaged " + money(Math.abs(c.diff), u, 2) + " more per trade than " + worse + ".", "lead");
     para("The probability " + better + " is really the better one, rather than ahead in this sample only, is " + pct(p) + ". " +
       (p >= 0.95 ? "That difference holds up." : p >= 0.8 ? "It leans that way, but is not proven." : "That is within normal variation. More trades would help tell them apart."));
+    }
     var head = document.createElement("thead"), hr = document.createElement("tr");
     ["", names[0], names[1]].forEach(function (h) { hr.appendChild(Object.assign(document.createElement("th"), { scope: "col", textContent: h })); });
     head.appendChild(hr);
@@ -4708,7 +4888,7 @@ function describeRule(rule) {
       ? "Trades per day comes from your file: each simulated day takes as many trades as one of your " + perDay.length + " real trading days (" +
         perDayMean.toFixed(1) + " a day on average), so busy and quiet days both happen."
       : "Your trades have no dates, so each simulated day takes the number of trades above.";
-    var opts = { runs: 5000, seed: 20261124, perDay: perDay, tradesPerDay: propNumber("prop-perday", 1, 3) };
+    var opts = { runs: 5000, seed: 20261124, perDay: perDay, tradesPerDay: Math.min(200, propNumber("prop-perday", 1, 3)) };
     var real = simulateEvaluation(view.values, rules, opts);
     var none = simulateEvaluation(view.values, rules, Object.assign({}, opts, { zeroEdge: true }));
     countTo($("prop-pass"), pct(real.pass), true);
@@ -4988,9 +5168,23 @@ function describeRule(rule) {
   $("calc").addEventListener("input", function (ev) { if (ev.target.id !== "in-file") update(); });
   $("calc").addEventListener("change", function (ev) { if (ev.target.tagName === "SELECT" || ev.target.type === "checkbox") update(); });
   $("calc").addEventListener("submit", function (ev) { ev.preventDefault(); });
-  ["lab-instrument", "lab-hold", "lab-from", "lab-to", "lab-step", "lab-target", "lab-be"].forEach(function (id) {
+  function labTest(what) {
+    if (labTests === what) return;
+    labTests = what;
+    labRangeEdited = false; // a range chosen for stops says nothing about targets
+    $("lab-stops").setAttribute("aria-pressed", what === "stop");
+    $("lab-targets").setAttribute("aria-pressed", what === "target");
+    $("lab-from-label").textContent = "Try " + what + "s from (ticks)";
+    $("lab-stop-row").hidden = what === "stop";
+    $("lab-target-row").hidden = what === "target";
+    runLab();
+  }
+  $("lab-stops").addEventListener("click", function () { labTest("stop"); });
+  $("lab-targets").addEventListener("click", function () { labTest("target"); });
+  ["lab-instrument", "lab-hold", "lab-from", "lab-to", "lab-step", "lab-target", "lab-stop", "lab-be"].forEach(function (id) {
     $(id).addEventListener("input", function () {
       if (id === "lab-target") labTargetEdited = true;
+      if (id === "lab-stop") labStopEdited = true;
       if (id === "lab-from" || id === "lab-to" || id === "lab-step") labRangeEdited = true;
       runLab();
     });

@@ -33,12 +33,13 @@ NODE = shutil.which("node")
 
 HARNESS = """
 const input = JSON.parse(require("fs").readFileSync(process.argv[2], "utf8"));
-function run(text, filterSpec) {
+function run(text, filterSpec, feeEach) {
   const r = readExport(text), t = r.table;
   if (!t) return null;
   let filter = null;
   if (filterSpec) filter = { col: t.header.indexOf(filterSpec[0]), value: filterSpec[1] };
-  const res = t.kind === "fills" ? fifoTrades(t, t.cols, filter) : tradesFromTable(t, {
+  const res = t.kind === "fills" ? fifoTrades(t, t.cols, filter, feeEach) : tradesFromTable(t, {
+    feeEach: feeEach,
     pnl: t.cols.pnl, fees: t.cols.fees, subtractFees: r.subtractFees,
     pnlIsNet: t.cols.pnlRank === 3, filter: filter, group: t.cols.group, time: t.cols.time
   });
@@ -58,6 +59,12 @@ function run(text, filterSpec) {
 }
 console.log(JSON.stringify({
   runs: input.runs.map(function (r) { return run(r[0], r[1]); }),
+  withFees: input.withFees.map(function (r) { return run(r[0], null, r[1]); }),
+  entries: input.entries.map(function (text) {
+    return tradeEntries(readExport(text).table, null).map(function (e) {
+      return [e.entry.clock, e.exit.clock, e.side, e.entryPrice, e.exitPrice, e.qty, e.symbol];
+    });
+  }),
   numbers: input.numbers.map(function (c) { return parseNumber(c[0], c[1]); }),
   times: input.times.map(parseTime),
   mult: input.mult.map(function (c) { return contractMultiplier(c[0], c[1]); })
@@ -68,6 +75,17 @@ INLINE = {
     "decimal comma": "Symbol;Net P/L\nES;1.234,50\nES;-12,25\nES;0\n",
     "total row": "Trade,P&L\n1,10\n2,-5\nTotal,5\n",
     "no p&l": "Name,Colour\nA,red\nB,blue\n",
+    "order fills": "B/S,Contract,avgPrice,filledQty,Fill Time,Status\n"
+    " Buy,MNQU6,20000.00,2,06/01/2026 09:31:05,Filled\n"
+    " Sell,MNQU6,,,06/01/2026 09:33:00,Canceled\n"
+    " Sell,MNQU6,20010.50,2,06/01/2026 09:35:22,Filled\n",
+    "bought and sold with a date": "Date,qty,buyPrice,sellPrice,pnl,boughtTimestamp,soldTimestamp\n"
+    "06/01/2026,1,20000,20005,$10.00,06/01/2026 09:31:05,06/01/2026 09:40:00\n"
+    "06/02/2026,1,20000,20005,$10.00,06/02/2026 09:50:00,06/02/2026 09:41:00\n",
+    "blank line": "Date,Symbol,P&L\n1/1/2026,ES,10\n\n1/2/2026,ES,-5\n\n\n1/3/2026,ES,7",
+    "blank after header": "Date,Symbol,P&L\n\n1/1/2026,ES,10\n1/2/2026,ES,-5",
+    "two tables": "Fees\nDate,Kind,Amount\n1/1/2026,Data,9\n\n"
+    "Date,Symbol,P&L\n1/1/2026,ES,10\n1/2/2026,ES,-5",
     "quoted": 'Strategy,P&L\n"Break, retest",10\n"He said ""go""",-5\n',
 }
 
@@ -83,6 +101,7 @@ RUNS: list[tuple[str, str, list[str] | None]] = [
     ("ninjatrader", _export("ninjatrader"), None),
     ("ninjatrader orb", _export("ninjatrader"), ["Strategy", "ORB"]),
     ("thinkorswim", _export("thinkorswim"), None),
+    ("tradovate", _export("tradovate"), None),
     ("tradingview", _export("tradingview"), None),
     ("tradingview short", _export("tradingview"), ["Type", "Exit short"]),
     ("tradingview signal L", _export("tradingview"), ["Signal", "L"]),
@@ -94,6 +113,11 @@ NUMBERS: list[tuple[str, str, float | None]] = [
     ("$1,234.50", ",", 1234.5),
     ("(25.00)", ",", -25.0),
     ("($150.00)", ",", -150.0),
+    ("$(150.00)", ",", -150.0),
+    ("$(1,150.25)", ",", -1150.25),
+    ("-$(150.00)", ",", -150.0),
+    ("(-150.00)", ",", -150.0),
+    ("()", ",", None),
     ("-$12.50", ",", -12.5),
     ("$-12.50", ",", -12.5),
     ("12.50-", ",", -12.5),
@@ -127,9 +151,16 @@ MULTIPLIERS: list[tuple[str, str, float, bool]] = [
     ("/ZNH26", "", 1000, True),
     ("/6EZ25", "", 125000, True),
     ("/XYZU26", "FUTURE", 1, False),  # unknown contract: reported, results stay in points
+    ("MNQU6", "", 2, True),  # without a slash, as most futures platforms write it
+    ("ESZ26", "FUTURE", 50, True),
+    ("XYZU6", "", 1, False),
+    ("AAPL", "", 1, True),
     ("AAPL", "STOCK", 1, True),
     ("SPY", "CALL", 100, True),
 ]
+
+# What a contract costs in and out, for files that leave fees out.
+WITH_FEES: list[tuple[str, float]] = [("tradovate", 1.04), ("thinkorswim", 2.0), ("tradovate", 0.0)]
 
 
 def _example_csv() -> str:
@@ -146,12 +177,15 @@ def js() -> dict[str, Any]:
     text = PAGE.read_text(encoding="utf-8")
     code = text[text.index("/* stats:start */") : text.index("/* stats:end */")]
     code += text[text.index("/* csv:start */") : text.index("/* csv:end */")]
+    code += text[text.index("/* lab:start */") : text.index("/* lab:end */")]
     runs = [*RUNS, ("example", _example_csv(), ["Strategy", "ORB"])]
     payload = {
         "runs": [[r[1], r[2]] for r in runs],
         "numbers": [[raw, delim] for raw, delim, _ in NUMBERS],
         "times": [raw for raw, _ in TIMES],
         "mult": [[sym, typ] for sym, typ, _, _ in MULTIPLIERS],
+        "withFees": [[_export(name), fee] for name, fee in WITH_FEES],
+        "entries": [_export("tradovate")],
     }
     with tempfile.TemporaryDirectory() as tmp:
         script, data = Path(tmp) / "import.js", Path(tmp) / "input.json"
@@ -219,6 +253,55 @@ def test_thinkorswim_fills_are_paired_first_in_first_out(js: dict[str, Any]) -> 
     ]
 
 
+def _clock(*when: int) -> int:
+    return calendar.timegm((*when, 0, 0, 0, 0)[:9]) * 1000
+
+
+def test_tradovate_one_row_per_trade(js: dict[str, Any]) -> None:
+    r = js["by_name"]["tradovate"]
+    assert (r["platform"], r["kind"], r["pnl"], r["fees"]) == ("Tradovate", "pnl", "pnl", [])
+    # In the order they closed; $(30.00) and $(13.75) are losses.
+    assert r["values"] == pytest.approx([20.0, -30.0, 1203.0, 0.0, -13.75])
+    assert r["skipped"] == 0
+    # The later of bought and sold closed the trade, the earlier opened it.
+    assert r["times"][:2] == [_clock(2026, 6, 1, 9, 35, 22), _clock(2026, 6, 2, 10, 12, 40)]
+    assert r["entryTimes"][:2] == [_clock(2026, 6, 1, 9, 31, 5), _clock(2026, 6, 2, 10, 2, 11)]
+    # Sold first is a short. The trade bought and sold in the same second has no known side.
+    entries = [tuple(e) for e in js["entries"][0]]
+    assert len(entries) == 4
+    assert entries[0] == (
+        *(_clock(2026, 6, 2, 10, 2, 11), _clock(2026, 6, 2, 10, 12, 40)),
+        *(-1, 20012.5, 20020.0, 2, "MNQU6"),
+    )
+    assert entries[1][2:5] == (1, 20000.25, 20010.25)
+
+
+def test_fills_without_a_slash_in_the_symbol(js: dict[str, Any]) -> None:
+    # 2 contracts x 10.5 points x $2, not 2 x 10.5. The canceled order has no fill.
+    r = js["by_name"]["order fills"]
+    assert (r["kind"], r["values"], r["unknown"]) == ("fills", [42.0], False)
+    assert r["entryTimes"] == [_clock(2026, 6, 1, 9, 31, 5)]
+    assert r["times"] == [_clock(2026, 6, 1, 9, 35, 22)]
+
+
+def test_bought_and_sold_times_win_over_a_date_column(js: dict[str, Any]) -> None:
+    r = js["by_name"]["bought and sold with a date"]
+    assert r["entryTimes"] == [_clock(2026, 6, 1, 9, 31, 5), _clock(2026, 6, 2, 9, 41)]
+    assert r["times"] == [_clock(2026, 6, 1, 9, 40), _clock(2026, 6, 2, 9, 50)]
+
+
+def test_fees_the_file_leaves_out(js: dict[str, Any]) -> None:
+    tradovate, tos, free = js["withFees"]
+    # 1.04 a contract, in and out: 1, 2, 3, 1 and 1 contracts.
+    assert tradovate["values"] == pytest.approx([18.96, -32.08, 1199.88, -1.04, -14.79])
+    assert tradovate["before"] == pytest.approx([20.0, -30.0, 1203.0, 0.0, -13.75])
+    assert tradovate["summary"]["breakevens"] == 1  # flat before fees
+    # 2.00 a contract on 1, 2 and 1 contracts. The 100 shares pay none: it is not a fee per share.
+    assert tos["values"] == pytest.approx([21.25 - 2, 30.0, 38.0 - 4, 60.0 - 2])
+    assert tos["before"] == pytest.approx([21.25, 30.0, 38.0, 60.0])
+    assert free["values"] == js["by_name"]["tradovate"]["values"]
+
+
 @pytest.mark.parametrize(("raw", "delimiter", "expected"), NUMBERS)
 def test_money_cells(js: dict[str, Any], raw: str, delimiter: str, expected: float | None) -> None:
     got = js["numbers"][[n[0] for n in NUMBERS].index(raw)]
@@ -242,6 +325,10 @@ def test_awkward_files(js: dict[str, Any]) -> None:
     by = js["by_name"]
     assert by["decimal comma"]["values"] == pytest.approx([1234.5, -12.25, 0.0])
     assert by["total row"]["values"] == pytest.approx([10.0, -5.0])
+    # A blank line inside a table is not its end; a new header is a new table.
+    assert by["blank line"]["values"] == pytest.approx([10.0, -5.0, 7.0])
+    assert by["blank after header"]["values"] == pytest.approx([10.0, -5.0])
+    assert by["two tables"]["values"] == pytest.approx([10.0, -5.0])
     assert by["no p&l"] is None
     assert by["quoted"]["values"] == pytest.approx([10.0, -5.0])
     assert ["Strategy", ["Break, retest", 'He said "go"']] in by["quoted"]["filters"]

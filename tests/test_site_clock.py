@@ -172,6 +172,15 @@ OPENING: list[tuple[list[Bar], int, int | None]] = [
 ]
 
 
+# Trades that say no time zone, stamped in New York or in UTC, on bar files that say theirs. The
+# entries are every 37th bar's open, so each belongs to one known bar. Over the change to daylight
+# saving, no fixed shift lines New York stamps up with UTC bars, or UTC stamps with Chicago bars.
+ENTRIES = [(int(b["clock"]), b["o"]) for b in BARS[::37]]
+UTC_ENTRIES = [(_to_utc(clock), price) for clock, price in ENTRIES]
+CHICAGO_ENTRIES = [(clock - HOUR, price) for clock, price in ENTRIES]
+ALIGNED = [(f, e) for f in (0, 1, 2) for e in (ENTRIES, UTC_ENTRIES, CHICAGO_ENTRIES)]
+
+
 @pytest.fixture(scope="module")
 def js() -> dict[str, Any]:
     if NODE is None:
@@ -186,6 +195,7 @@ def js() -> dict[str, Any]:
         "files": FILES,
         "rules": RULES,
         "opening": [{"bars": c[0], "barMs": c[1]} for c in OPENING],
+        "aligned": [{"file": f, "entries": entries} for f, entries in ALIGNED],
     }
     with tempfile.TemporaryDirectory() as tmp:
         script, data = Path(tmp) / "clock.js", Path(tmp) / "input.json"
@@ -259,3 +269,11 @@ def test_finds_the_opening_minute(js: dict[str, Any]) -> None:
 def test_another_clock_is_another_version(js: dict[str, Any]) -> None:
     assert js["keys"][0] != js["keys"][1]
     assert js["sentences"][1] == js["sentences"][0][:-1] + "; New York time."
+
+
+def test_lines_trades_up_on_whichever_clock_they_are_on(js: dict[str, Any]) -> None:
+    want = [utc for utc, _ in UTC_ENTRIES]
+    assert len(want) > 100
+    for (file, entries), got in zip(ALIGNED, js["aligned"], strict=True):
+        assert got["at"] == want, (file, entries[0], got["shift"])
+        assert not got["adjusted"]

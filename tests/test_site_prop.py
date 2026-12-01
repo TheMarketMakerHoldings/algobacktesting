@@ -46,6 +46,11 @@ SIMS: dict[str, dict[str, Any]] = {
         "rules": {**STATIC, "maxLoss": 3, "target": 5},
         "opts": {"runs": RUNS, "seed": 12, "tradesPerDay": 1},
     },
+    "huge day": {
+        "values": [1, -1],
+        "rules": {**STATIC, "maxLoss": 1e9, "target": 1e9},
+        "opts": {"runs": 50, "seed": 1, "tradesPerDay": 1e9, "maxTrades": 1000},
+    },
     "all wins": {
         "values": [100] * 5,
         "rules": {**STATIC, "maxLoss": 2000, "target": 3000},
@@ -148,6 +153,12 @@ def test_hand_worked_cases(js: dict[str, Any]) -> None:
     # ends the day, 3 days cost 600 and the 1,000 limit still holds; if it fails, day 1 fails.
     assert by["daily limit ends the day"]["open"] == 1.0
     assert by["daily limit fails"]["fail"] == 1.0
+
+
+def test_a_huge_day_cannot_freeze_the_page(js: dict[str, Any]) -> None:
+    # A billion trades a day against limits nothing reaches: stopped at the trade cap, still open.
+    got = js["by_name"]["huge day"]
+    assert (got["open"], got["pass"], got["fail"]) == (1, 0, 0)
 
 
 def test_stricter_rules_never_pass_more_often(js: dict[str, Any]) -> None:

@@ -17,12 +17,16 @@ tell a real edge apart from an overfit one.
 
 **Not a programmer?** The [online check](https://algobacktesting.com/)
 asks one question: what is the probability your edge is real? Import a strategy's trades from
-TradingView, TopstepX, Quantower, NinjaTrader or thinkorswim, paste them, or enter a win rate. Its stop lab
-replays your entries on your own price bars to test other stop sizes, and counts every size
-tried so a stop that merely fits the past is not mistaken for a better one. A prop-firm simulator
+TradingView, Tradovate, TopstepX, Quantower, NinjaTrader or thinkorswim, paste them, or enter a win rate. Its stop lab
+replays your entries on your own price bars to test other stop and target sizes, and counts every
+size tried so one that merely fits the past is not mistaken for a better one. A prop-firm simulator
 estimates your probability of passing a funded-account evaluation from your own trades. A strategy builder tests a rule you
 write as a sentence on your own bars, counting every version you try. Save strategies under a
-name and compare any two side by side, and share a result with a link that holds no trades. It runs in the browser, and nothing is uploaded.
+name and compare any two side by side, set your older trades against your newer ones, and share a
+result with a link that holds no trades. It runs in the browser, and nothing is uploaded. Guides:
+[Deflated Sharpe Ratio](https://algobacktesting.com/guides/deflated-sharpe-ratio.html),
+[backtest overfitting](https://algobacktesting.com/guides/backtest-overfitting.html) and the
+[odds of passing a prop evaluation](https://algobacktesting.com/guides/prop-firm-evaluation-odds.html).
 
 | Question | Tool |
 | --- | --- |

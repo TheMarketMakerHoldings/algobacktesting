@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Deflated Sharpe Ratio: calculator and worked example · algobacktesting</title>
+<meta name="description" content="What the Deflated Sharpe Ratio measures, its formula, a worked example from the 2014 paper, and a free calculator that runs on your own trades in the browser.">
+<link rel="canonical" href="https://algobacktesting.com/guides/deflated-sharpe-ratio.html">
+<meta name="theme-color" content="#000000">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="algobacktesting">
+<meta property="og:url" content="https://algobacktesting.com/guides/deflated-sharpe-ratio.html">
+<meta property="og:title" content="Deflated Sharpe Ratio: calculator and worked example">
+<meta property="og:description" content="What the Deflated Sharpe Ratio measures, its formula, a worked example from the 2014 paper, and a free calculator that runs on your own trades in the browser.">
+<meta property="og:image" content="https://algobacktesting.com/social-card.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../favicon-96.png" sizes="96x96" type="image/png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<style>
+:root { color-scheme: dark; --ink: #f2f5fa; --ink-2: #a6b0c0; --line: #1f2530; --card: #0b0e14; --accent: #3d66ff; --link: #8fa9ff; --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; --display: "Segoe UI Variable Display", "SF Pro Display", "Segoe UI", system-ui, sans-serif; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #000; color: var(--ink-2); font: 400 17px/1.62 var(--sans); overflow-wrap: break-word; }
+header { border-bottom: 1px solid var(--line); padding: 16px max(20px, env(safe-area-inset-left, 0px)); font: 700 18px/1.2 var(--display); }
+header a { color: #fff; text-decoration: none; }
+main { max-width: 760px; margin: 0 auto; padding: 44px 20px 72px; }
+h1 { margin: 0 0 14px; color: var(--ink); font: 700 clamp(2rem, 6vw, 2.9rem)/1.1 var(--display); letter-spacing: -0.03em; }
+h2 { margin: 40px 0 10px; color: var(--ink); font: 650 1.35rem/1.25 var(--display); letter-spacing: -0.01em; }
+p, ul, ol { margin: 0 0 16px; }
+strong { color: var(--ink); }
+a { color: var(--link); }
+a:hover { color: #fff; }
+a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+pre { margin: 0 0 18px; padding: 16px 18px; overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink); font: 400 14.5px/1.6 ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.wide { overflow-x: auto; margin: 0 0 18px; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { padding: 9px 12px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; white-space: normal; }
+thead th { color: var(--ink-2); font: 600 14px/1.4 var(--sans); }
+tbody th, td { color: var(--ink); font-weight: 400; }
+.go { display: inline-block; margin: 8px 0 4px; padding: 12px 24px; border-radius: 10px; background: var(--accent); color: #fff; font: 600 16px/1.2 var(--sans); text-decoration: none; }
+.go:hover { background: #4a70ff; }
+footer { border-top: 1px solid var(--line); padding: 22px 20px 40px; text-align: center; font-size: 15px; }
+footer a { margin: 0 8px; }
+@media print {
+  @page { margin: 16mm; }
+  :root { color-scheme: light; --ink: #111; --ink-2: #333; --line: #ccc; --card: #fff; --link: #111; }
+  body { background: #fff; }
+  header a { color: #111; }
+  main { padding: 18px 0 0; max-width: none; }
+  .go, footer { display: none; }
+  tr { break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+<header><a href="../">algobacktesting</a></header>
+<main>
+<h1>Deflated Sharpe Ratio</h1>
+<p>The Deflated Sharpe Ratio (DSR) is the probability that a strategy's true Sharpe ratio is above what the best of everything you tried would be expected to show with no edge at all. It was published by David Bailey and Marcos L&oacute;pez de Prado in 2014.</p>
+
+<h2>Why a Sharpe ratio alone is not enough</h2>
+<p><strong>Selection.</strong> Test 100 ideas with no edge and the best one still looks good, because it was picked for looking good. The more you try, the higher the bar should be.</p>
+<p><strong>Short and uneven records.</strong> A Sharpe ratio from 60 trades is far less certain than the same number from 600. Rare large losses (negative skew, fat tails) make it less certain still.</p>
+
+<h2>The formula</h2>
+<pre>SR0 = sqrt(V) &times; [ (1 &minus; g) &times; Z&#8315;&sup1;(1 &minus; 1/N) + g &times; Z&#8315;&sup1;(1 &minus; 1/(N e)) ]
+
+DSR = Z[ (SR &minus; SR0) &times; sqrt(T &minus; 1) / sqrt(1 &minus; skew &times; SR + (kurt &minus; 1)/4 &times; SR&sup2;) ]</pre>
+<p>SR is the Sharpe ratio per period (per trade or per day, never annualized), T the number of periods, N the number of independent tries, V the variance of the Sharpe ratios across those tries, g the Euler&ndash;Mascheroni constant (0.5772), and Z the Normal distribution. Kurtosis is the raw kind: 3 for a Normal distribution.</p>
+
+<h2>Worked example</h2>
+<p>The paper's strategy has an annualized Sharpe ratio of 2.5 over five years of daily returns (1,250 days), with skew &minus;3 and kurtosis 10. The annualized Sharpe ratios of the tries have a variance of 0.5. Nothing about the strategy changes down this table, only how many were tried:</p>
+<div class="wide"><table>
+<thead><tr><th scope="col">Strategies tried</th><th scope="col">Best expected with no edge (annual Sharpe)</th><th scope="col">Deflated Sharpe Ratio</th></tr></thead>
+<tbody>
+<tr><th scope="row">10</th><td>1.11</td><td>99.4%</td></tr>
+<tr><th scope="row">46</th><td>1.59</td><td>95.1%</td></tr>
+<tr><th scope="row">100</th><td>1.79</td><td>90.0%</td></tr>
+<tr><th scope="row">1,000</th><td>2.30</td><td>64.0%</td></tr>
+</tbody></table></div>
+<p>At 46 tries it just reaches the usual 95% line. At 100 it doesn't, and at 1,000 the same record is weak evidence.</p>
+
+<h2>Check your own trades</h2>
+<p>The free check on this site works the Deflated Sharpe Ratio out from a trade file, after fees, and shows how many more trades it would take to reach 95%. The file is read in your browser and never uploaded.</p>
+<p><a class="go" href="../#check">Check your trades</a></p>
+<p>In Python:</p>
+<pre>pip install algobacktesting
+
+from algobacktesting import deannualize_sharpe, deflated_sharpe_ratio
+
+deflated_sharpe_ratio(
+    deannualize_sharpe(2.5, 250), 1250,
+    n_trials=100, sharpe_variance=0.5 / 250, skew=-3, kurtosis=10,
+)  # 0.9004</pre>
+
+<h2>What it cannot tell you</h2>
+<ul>
+<li>It only corrects for the tries you count. Forgotten versions make it too generous.</li>
+<li>It treats the tries as independent. Many near-copies of one idea count for fewer, so counting each one is strict.</li>
+<li>It can't see look-ahead, unrealistic fills or missing fees in the backtest itself.</li>
+<li>It describes the past. A real edge can stop working.</li>
+</ul>
+<p>Source: Bailey and L&oacute;pez de Prado (2014), <em>The Deflated Sharpe Ratio</em>, <a href="https://papers.ssrn.com/sol3/papers.cfm?abstract_id=2460551">SSRN 2460551</a>.</p>
+</main>
+<footer><a href="../">The free check</a> <a href="backtest-overfitting.html">Probability of Backtest Overfitting</a> <a href="prop-firm-evaluation-odds.html">Prop evaluation odds</a></footer>
+</body>
+</html>
