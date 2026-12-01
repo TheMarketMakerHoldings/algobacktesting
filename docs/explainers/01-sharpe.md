@@ -10,7 +10,7 @@ Functions: `probabilistic_sharpe_ratio` (PSR), `min_track_record_length` (MinTRL
 | --- | --- |
 | PSR | "Given this track record, how likely is it that the *true* Sharpe ratio beats X?" |
 | MinTRL | "How long does the track record have to be before I can trust it?" |
-| SR0 | "If none of my strategies had any skill, how good would the best one look by luck?" |
+| SR0 | "If none of my strategies had any skill, how good would the best one look by chance?" |
 | DSR | "I tried many strategies and kept the best. Is the winner real?" |
 
 ## The idea, in words
@@ -32,8 +32,8 @@ where a Normal distribution has 3.
 and solves for that length.
 
 **DSR fixes selection bias.** Test 100 strategies that are all pure noise, and the best one
-still shows a positive Sharpe, because you picked the luckiest. Extreme value theory gives
-the expected best of N lucky draws: SR0. DSR is simply PSR with SR0 as the bar instead of
+still shows a positive Sharpe, because you picked the best. Extreme value theory gives
+the expected best of N random draws: SR0. DSR is simply PSR with SR0 as the bar instead of
 zero. The more strategies you tried, the higher SR0, and the harder it is to pass.
 
 ## Worked examples (numbers from the papers, reproduced by our tests)
@@ -44,7 +44,7 @@ auction strategy and finds one with an annualized Sharpe of 2.5 over 5 years of 
 have an annualized variance of 0.5.
 
 - Convert to daily units: Sharpe = 2.5/√250 = 0.158. Trial variance = 0.5/250 = 0.002.
-- The luck bar: SR0 = 0.1132 per day, which is about **1.79 annualized**. That's what the
+- The no-edge bar: SR0 = 0.1132 per day, which is about **1.79 annualized**. That's what the
   best of 100 skill-less strategies would show on average.
 - DSR = **0.9004**: only a 90% chance the strategy is real. That's below 95%, so reject.
 - If only 46 versions had been tried, DSR = 0.9505 and it passes. With Normal returns
@@ -75,7 +75,7 @@ data with typical hedge-fund skew and kurtosis.
     paper's hedge fund.
   - If you *ignore* skew and kurtosis on those crash-prone returns, the false-positive rate
     is 15.05%, three times too high. That's the whole reason PSR exists.
-- **The luck formula (SR0) is a slight overestimate.** Exact integration shows it is too
+- **The no-edge formula (SR0) is a slight overestimate.** Exact integration shows it is too
   high by 0.036 standard deviations at 10 trials and 0.014 at 1,000.
   - That's within the paper's stated bound of 0.05, and it errs on the safe side.
   - (The paper also claims the error falls to 0.006 by 1,000 trials. Exact math says 0.014.
@@ -118,7 +118,7 @@ These inputs used to give quietly wrong answers. They now raise a clear error.
 > "A backtest Sharpe is an estimate with error, and that error is bigger when returns are
 > negatively skewed or fat-tailed. PSR turns the Sharpe into a probability of beating a
 > benchmark, given the track record's length and shape. DSR goes further: if you tried N
-> strategies, the best one looks good by luck, so DSR raises the bar to the Sharpe you'd
+> strategies, the best one looks good by chance, so DSR raises the bar to the Sharpe you'd
 > expect from the best of N skill-less strategies. I implemented both and reproduced every
 > number in Bailey and López de Prado's papers. I also simulated that ignoring skew and
 > kurtosis triples the false-positive rate."
@@ -151,7 +151,7 @@ These inputs used to give quietly wrong answers. They now raise a clear error.
 3. `sharpe = 2.0 / sqrt(252)` (about 0.126) and `sharpe_variance = 0.5 / 252` (about
    0.00198). Both must be daily. A Sharpe ratio scales with √(periods), its variance with
    periods.
-4. With a single trial there is no "picking the best", so the luck bar SR0 is 0, and DSR is
+4. With a single trial there is no "picking the best", so the no-edge bar SR0 is 0, and DSR is
    PSR measured against 0.
 5. **About 2.73 years** (688 / 252). Converted to years, MinTRL is roughly
    `(Z / gap)² × (1 + SR_per_period² / 2) + 1 / periods_per_year`, using annualized Sharpe

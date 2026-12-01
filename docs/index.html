@@ -5,28 +5,28 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
-<title>Is your trading edge real, or luck? · algobacktesting</title>
-<meta name="description" content="Free trading strategy check. Import your trades from TopstepX, Quantower, NinjaTrader or thinkorswim and see the chance your edge is real, after counting every setup you tried. Runs in your browser; nothing is uploaded.">
+<title>What is the probability your edge is real? · algobacktesting</title>
+<meta name="description" content="Free trading strategy check. Import your trades from TopstepX, Quantower, NinjaTrader or thinkorswim and see the probability your edge is real, after correcting for every setup you tried. Runs in your browser; nothing is uploaded.">
 <link rel="canonical" href="https://algobacktesting.com/">
-<meta name="theme-color" content="#5f6f7e">
+<meta name="theme-color" content="#000000">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="algobacktesting">
 <meta property="og:url" content="https://algobacktesting.com/">
-<meta property="og:title" content="Is your trading edge real, or luck?">
+<meta property="og:title" content="What is the probability your edge is real?">
 <meta property="og:description" content="Import a strategy's trades and see how likely it is that its edge is real, and how many more trades it would take to prove it.">
 <meta property="og:image" content="https://algobacktesting.com/social-card.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Is your trading edge real, or luck? A sample result from the example file: could be luck, 41%.">
+<meta property="og:image:alt" content="What is the probability your edge is real? A Monte Carlo of 200 simulated paths, each in its own color, on black.">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='16' fill='%2323243a'/%3E%3Cpath d='M7 22l6-6 4 3 8-9' fill='none' stroke='%236fe0c4' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%232f57ff'/%3E%3Cpath d='M7 22l6-6 4 3 8-9' fill='none' stroke='%23ffffff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@type": "WebApplication",
   "name": "algobacktesting",
   "url": "https://algobacktesting.com/",
-  "description": "Checks whether a trading strategy's results are a real edge or luck, using the Probabilistic and Deflated Sharpe Ratio. Imports trades from TopstepX, Quantower, NinjaTrader and thinkorswim, and replays entries on price bars to test stop sizes.",
+  "description": "Estimates the probability that a trading strategy's edge is real, using the Probabilistic and Deflated Sharpe Ratio. Imports trades from TopstepX, Quantower, NinjaTrader and thinkorswim, and replays entries on price bars to test stop sizes.",
   "applicationCategory": "FinanceApplication",
   "operatingSystem": "Any (runs in the browser)",
   "isAccessibleForFree": true,
@@ -37,176 +37,184 @@
 }
 </script>
 <style>
-/* Layout follows a corporate product page: a slate top bar, a white hero with a serif
-   headline, then alternating white, warm-grey and navy bands. The tool itself sits in white
-   cards. Teal marks actions and good news; red only ever marks losses. All fonts are the
-   visitor's own system fonts, so the page loads nothing from anywhere else. */
+/* An app on black: a menu on the left, one tool at a time, and a bar across the top that keeps
+   the answer in view. Blue marks actions and where you are; green and red only ever mark gains
+   and losses. All fonts are the visitor's own system fonts, so the page loads nothing from
+   anywhere else. "--navy" is the strongest text color and "--white" the surface of a card. */
 :root {
-  --navy: #23243a;
-  --navy-2: #2f3150;
-  --slate: #5f6f7e;
-  --teal: #17806a;
-  --teal-ink: #137360;
-  --teal-bright: #1f9e80;
-  --mint: #6fe0c4;
-  --warm: #ebe8e1;
-  --warm-2: #f6f4f0;
-  --white: #ffffff;
-  --ink: #23243a;
-  --ink-2: #4d5466;
-  --line: #d9d6ce;
-  --line-2: #c4c0b6;
-  --gain: #137360;
-  --loss: #b4322f;
-  --wait: #9a5b00;
-  --serif: "Iowan Old Style", "Charter", "Bitstream Charter", "Sitka Text", Cambria, Georgia, serif;
+  --navy: #f2f5fa;
+  --slate: #8e99ab;
+  --accent: #3d66ff;
+  --accent-ink: #8fa9ff;
+  --accent-bright: #4a70ff;
+  --accent-soft: #9db4ff;
+  --tint: #141d3d;
+  --rail: #000000;
+  --warm: #171b24;
+  --warm-2: #000000;
+  --raised: #10141c;
+  --white: #0b0e14;
+  --ink: #f2f5fa;
+  --ink-2: #a6b0c0;
+  --line: #1f2530;
+  --line-2: #343c4b;
+  --gain: #3ad6a0;
+  --loss: #ff7069;
+  --wait: #f2b84e;
+  --gain-bg: #0c2b20;
+  --loss-bg: #311314;
+  --wait-bg: #2d220d;
+  --display: "Segoe UI Variable Display", "SF Pro Display", "Segoe UI", system-ui, sans-serif;
   --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --mono: ui-monospace, "Cascadia Mono", "SF Mono", Consolas, "Liberation Mono", monospace;
-  --wrap: 1180px;
-  color-scheme: light;
+  --wrap: 1280px;
+  color-scheme: dark;
 }
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
-html { -webkit-text-size-adjust: 100%; scroll-padding-top: 72px; }
-/* Links within the page glide, but only once it has opened: a link to a section is reached at
-   once, so the glide cannot fight the page as it fills in. */
-html.smooth { scroll-behavior: smooth; }
-@media (prefers-reduced-motion: reduce) { html.smooth { scroll-behavior: auto; } }
-body { margin: 0; background: var(--white); color: var(--ink); font: 400 17px/1.55 var(--sans); }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 90px; }
+body { margin: 0; background: var(--warm-2); color: var(--ink); font: 400 16px/1.55 var(--sans); }
 h1, h2, h3, p { margin: 0; }
-a { color: var(--teal-ink); text-underline-offset: 0.18em; }
-a:hover { color: var(--navy); }
-:focus-visible { outline: 3px solid var(--teal-bright); outline-offset: 2px; }
+a { color: var(--accent-ink); text-underline-offset: 0.18em; }
+a:hover { color: #fff; }
+:focus-visible { outline: 3px solid var(--accent-bright); outline-offset: 2px; }
 button, input, select, textarea { font: inherit; color: inherit; }
-.wrap { max-width: var(--wrap); margin: 0 auto; padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
+.wrap { max-width: var(--wrap); padding-left: max(32px, env(safe-area-inset-left, 0px)); padding-right: max(32px, env(safe-area-inset-right, 0px)); }
 .skip { position: absolute; left: -9999px; top: 8px; background: var(--white); padding: 8px 12px; z-index: 10; }
 .skip:focus { left: 8px; }
 
-/* Top bar */
-.topbar { position: sticky; top: 0; z-index: 5; background: var(--slate); color: var(--white); }
-.topbar .wrap { display: flex; align-items: center; gap: 12px 28px; min-height: 64px; flex-wrap: wrap; }
-.brand { display: flex; align-items: center; gap: 10px; color: var(--white); text-decoration: none; font: 400 21px/1 var(--serif); letter-spacing: 0.01em; }
-.brand:hover { color: var(--white); }
+/* The app: menu beside the tools */
+#app { display: grid; grid-template-columns: 236px minmax(0, 1fr); min-height: 100vh; }
+.rail { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; padding: 22px 14px 18px; overflow-y: auto; background: var(--rail); color: #c9d1e3; border-right: 1px solid var(--line); }
+.brand { display: flex; align-items: center; gap: 11px; padding: 0 10px 10px; color: #fff; text-decoration: none; font: 700 18px/1 var(--display); letter-spacing: -0.01em; }
+.brand:hover { color: #fff; }
 .brand svg { flex: none; }
-.nav { display: flex; gap: 6px 22px; margin-left: auto; flex-wrap: wrap; }
-.nav a { color: var(--white); text-decoration: none; font: 600 12px/1 var(--sans); letter-spacing: 0.11em; text-transform: uppercase; padding: 8px 0; border-bottom: 2px solid transparent; }
-.nav a:hover { border-bottom-color: var(--mint); color: var(--white); }
-.nav a.nav-out { padding: 6px 12px; border: 1px solid rgba(255, 255, 255, 0.45); border-radius: 999px; }
-.nav a.nav-out:hover { border-color: var(--mint); }
+.rail h2 { margin: 18px 12px 6px; font: 600 12.5px/1 var(--sans); color: #8b97b2; }
+.rail ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+.rail li a { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 9px; color: #c9d1e3; text-decoration: none; font: 500 15px/1.2 var(--sans); }
+.rail li svg { flex: none; width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; opacity: 0.85; }
+.rail li a:hover { background: #12161f; color: #fff; }
+.rail li a[aria-current] { background: var(--accent-bright); color: #fff; }
+.rail :focus-visible { outline-color: var(--accent-soft); }
+.rail .foot { margin-top: auto; padding: 16px 12px 0; font-size: 13px; line-height: 1.5; color: #93a0bb; }
+/* One tool at a time. Without JavaScript nothing is hidden. */
+body[data-view] main > section:not(.on) { display: none; }
+main > section.section { padding: 28px 0 56px; }
+main h1:focus, main h2:focus { outline: none; }
+/* The answer, in view on every tool */
+.status-bar { position: sticky; top: 0; z-index: 6; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 32px; min-height: 66px; padding: 10px 32px; background: rgba(0, 0, 0, 0.92); border-bottom: 1px solid var(--line); }
+.status-bar .what { min-width: 0; font: 600 15px/1.3 var(--sans); overflow-wrap: anywhere; }
+.status-bar .what small { display: block; font-weight: 400; font-size: 13px; color: var(--ink-2); }
+.status-bar dl { display: flex; gap: 32px; margin: 0; }
+.status-bar dl div { display: flex; flex-direction: column-reverse; }
+.status-bar dt { font-size: 13px; line-height: 1.3; color: var(--ink-2); }
+.status-bar dd { margin: 0; font: 700 20px/1.15 var(--display); letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+.status-bar .verdict { margin-left: auto; padding: 9px 14px; border-radius: 8px; background: var(--warm); color: var(--ink-2); font: 600 14px/1.1 var(--sans); }
+.status-bar .verdict.pass { background: var(--gain-bg); color: var(--gain); }
+.status-bar .verdict.wait { background: var(--wait-bg); color: var(--wait); }
+.status-bar .verdict.fail { background: var(--loss-bg); color: var(--loss); }
 
 /* Buttons */
-.pill { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 12px 26px; border-radius: 999px; border: 2px solid transparent; font: 700 13px/1.2 var(--sans); letter-spacing: 0.13em; text-transform: uppercase; text-decoration: none; cursor: pointer; }
-.pill.teal { background: var(--teal); color: var(--white); }
-.pill.teal:hover { background: var(--teal-ink); color: var(--white); }
-.pill.mint { background: var(--mint); color: var(--navy); }
-.pill.mint:hover { background: #8ce8d1; color: var(--navy); }
+.pill { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 11px 20px; border-radius: 10px; border: 2px solid transparent; font: 600 15px/1.2 var(--sans); text-decoration: none; cursor: pointer; }
+.pill.main { background: var(--accent); color: #fff; }
+.pill.main:hover { background: var(--accent-bright); color: #fff; }
+.pill.soft { background: var(--accent-soft); color: #000; }
+.pill.soft:hover { background: #c3d0ff; color: #000; }
 .pill.line { border-color: var(--navy); color: var(--navy); background: transparent; }
-.pill.line:hover { background: var(--navy); color: var(--white); }
+.pill.line:hover { background: var(--navy); color: #000; }
 .pill.small { min-height: 38px; padding: 8px 18px; font-size: 12px; }
-.pill:disabled, .pill:disabled:hover { background: var(--line-2); color: var(--ink-2); cursor: not-allowed; }
+.pill:disabled, .pill:disabled:hover { background: #262c38; color: var(--slate); cursor: not-allowed; }
 
-/* Dotted dividers: two rows of dots */
-.dots { height: 10px; background-image: radial-gradient(circle, var(--line-2) 1.3px, transparent 1.6px); background-size: 10px 5px; background-repeat: repeat-x; background-position: 0 0, 5px 5px; max-width: 300px; }
-.dots.center { margin: 0 auto; }
-.dots.light { background-image: radial-gradient(circle, rgba(255, 255, 255, 0.45) 1.3px, transparent 1.6px); }
+/* The main image: the trader's line among simulated traders with no edge */
+.banner { position: relative; isolation: isolate; display: flex; align-items: center; min-height: 420px; margin-bottom: 20px; border-radius: 16px; overflow: hidden; background: #000; color: #fff; border: 1px solid var(--line); }
+.banner .say { position: relative; z-index: 1; width: max(36%, 430px); padding: 34px 24px 34px 36px; display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
+.banner h1 { font: 700 clamp(2rem, 3.5vw, 3.1rem)/1.02 var(--display); letter-spacing: -0.04em; text-wrap: balance; }
+.banner p { color: #c8d2ea; font-size: 1.05rem; line-height: 1.5; }
+.banner p.small { font-size: 14.5px; color: #a7b4d2; }
+.mc { position: absolute; inset: 0 0 0 max(36%, 430px); -webkit-mask-image: linear-gradient(90deg, rgba(0, 0, 0, 0.55) 0, #000 14%); mask-image: linear-gradient(90deg, rgba(0, 0, 0, 0.55) 0, #000 14%); }
+.mc canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.pill.ghost { border-color: #43517a; color: #fff; background: transparent; }
+.pill.ghost:hover { background: #fff; color: #0a0f1e; }
+.banner :focus-visible { outline-color: var(--accent-soft); }
 
-/* Hero */
-.hero { padding: clamp(40px, 7vw, 88px) 0 clamp(40px, 6vw, 72px); overflow: hidden; }
-.hero .wrap { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr); gap: 40px 56px; align-items: center; }
-.hero h1 { font: 400 clamp(2.5rem, 5.6vw, 4.1rem)/1.08 var(--serif); letter-spacing: -0.01em; color: var(--navy); }
-.hero h1 em { display: block; color: var(--teal-bright); font-style: italic; }
-.hero .dots { margin: 26px 0; }
-.lede { font-size: clamp(1.05rem, 1.6vw, 1.2rem); font-weight: 500; color: var(--ink); max-width: 34em; }
-.lede + .lede { margin-top: 14px; color: var(--ink-2); font-weight: 400; }
-.actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
-/* The hero's sample: a real result, worked out live from the example file */
-.sample { margin: 0; justify-self: center; width: min(100%, 480px); padding: 22px; background: var(--white); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 14px 40px rgba(35, 36, 58, 0.08); display: flex; flex-direction: column; gap: 14px; }
-.sample-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
-.sample-nums { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 10px; align-items: end; }
-.sample-nums > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.sample-nums b { font: 400 1.7rem/1.1 var(--serif); color: var(--navy); font-variant-numeric: tabular-nums; }
-.sample-chart { display: block; width: 100%; height: 130px; }
-.sample-chart .zero { stroke: var(--line-2); stroke-width: 1; vector-effect: non-scaling-stroke; }
-.sample-chart .you { stroke-width: 2.5; vector-effect: non-scaling-stroke; }
-.sample-chart .luck { stroke-width: 2; vector-effect: non-scaling-stroke; }
-.hero .eyebrow { margin-bottom: 18px; }
+/* Page headings */
+.section-head { max-width: 74ch; margin: 0 0 22px; }
+.section-head h2 { font: 700 clamp(1.7rem, 2.7vw, 2.2rem)/1.12 var(--display); letter-spacing: -0.025em; text-wrap: balance; }
+.section-head h2 em, .dev h2 em { font-style: normal; }
+.section-head p { margin-top: 10px; color: var(--ink-2); font-size: 1.03rem; }
 
-/* Facts strip */
-.facts { background: var(--warm); }
-.facts .wrap { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px; padding-top: 36px; padding-bottom: 36px; }
-.fact b { display: block; font: 400 1.35rem/1.2 var(--serif); color: var(--navy); margin-bottom: 6px; }
+/* What stands behind the page */
+.facts { border-top: 1px solid var(--line); }
+.facts .wrap { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px; padding-top: 28px; padding-bottom: 36px; }
+.fact b { display: block; margin-bottom: 5px; font: 600 1.05rem/1.25 var(--display); }
 .fact span { font-size: 14.5px; color: var(--ink-2); }
-.fact a { display: inline-block; margin-top: 6px; font-weight: 600; color: var(--teal-ink); }
-
-/* Section headings */
-.section { padding: clamp(56px, 8vw, 96px) 0; }
-.section.warm { background: var(--warm-2); }
-.section.navy { background: var(--navy); color: var(--white); }
-.section-head { text-align: center; max-width: 760px; margin: 0 auto 40px; }
-.section-head h2 { font: 400 clamp(2rem, 4vw, 2.9rem)/1.12 var(--serif); color: var(--navy); }
-.section-head h2 em { color: var(--teal-bright); }
-.section.navy .section-head h2 { color: var(--white); }
-.section.navy .section-head h2 em { color: var(--mint); }
-.section-head .dots { margin: 22px auto; }
-.section-head p { color: var(--ink-2); font-size: 1.05rem; }
-.section.navy .section-head p { color: #c9cddc; }
-.eyebrow { display: block; font: 700 12px/1 var(--sans); letter-spacing: 0.16em; text-transform: uppercase; color: var(--teal); margin-bottom: 14px; }
-.section.navy .eyebrow { color: var(--mint); }
+.fact a { display: inline-block; margin-top: 4px; font-weight: 600; }
 
 /* Tool cards */
-.card { background: var(--white); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 14px 40px rgba(35, 36, 58, 0.08); min-width: 0; }
-.desk { display: grid; grid-template-columns: minmax(0, 400px) minmax(0, 1fr); gap: 22px; }
+.card { background: var(--white); border: 1px solid var(--line); border-radius: 14px; min-width: 0; }
+/* The check: the answer and its chart first, the trades that made it beside them */
+.bench { display: grid; grid-template-columns: minmax(0, 1fr) 372px; grid-template-areas: "verdict inputs" "chart inputs" "stats inputs"; grid-template-rows: auto auto 1fr; gap: 20px; align-items: start; }
+.bench > .b-verdict { grid-area: verdict; }
+.bench > .b-inputs { grid-area: inputs; }
+.bench > .chart-card { grid-area: chart; margin: 0; }
+.bench > .b-stats { grid-area: stats; }
+.b-verdict .answer { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 48px; align-items: end; }
+.b-verdict .answer .state { grid-column: 1 / -1; padding: 0; background: none; font: 700 clamp(1.5rem, 2.6vw, 2rem)/1.1 var(--display); letter-spacing: -0.025em; }
+.b-verdict .answer .state::before { width: 13px; height: 13px; }
+.b-verdict .answer > div:not(.state) { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.b-verdict #out-prob { font: 750 clamp(4.2rem, 8vw, 6.6rem)/0.95 var(--display); letter-spacing: -0.055em; }
+.b-verdict #out-need { font: 700 clamp(2.2rem, 4vw, 3.2rem)/1.05 var(--display); letter-spacing: -0.04em; }
 .card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 14px; padding: 18px 22px; border-bottom: 1px solid var(--line); }
-.card-head h3 { font: 600 1.2rem/1.2 var(--serif); color: var(--navy); }
+.card-head h3 { font: 600 1.2rem/1.2 var(--display); color: var(--navy); }
 .card-body { padding: 20px 22px 22px; display: flex; flex-direction: column; gap: 16px; }
 .sub { font-size: 13px; color: var(--ink-2); }
-.toggles { display: inline-flex; padding: 3px; border-radius: 999px; background: var(--warm); gap: 2px; }
-.toggles button { border: 0; border-radius: 999px; padding: 7px 14px; background: transparent; color: var(--ink-2); font: 600 12px/1.2 var(--sans); letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; }
-.toggles button[aria-pressed="true"] { background: var(--navy); color: var(--white); }
+.toggles { display: inline-flex; padding: 3px; border-radius: 10px; background: var(--warm); gap: 2px; }
+.toggles button { border: 0; border-radius: 8px; padding: 7px 14px; background: transparent; color: var(--ink-2); font: 600 13.5px/1.2 var(--sans); cursor: pointer; }
+.toggles button[aria-pressed="true"] { background: var(--navy); color: #000; }
 .toggles button:disabled { opacity: 0.45; cursor: not-allowed; }
 
 /* Inputs */
-.drop { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 26px 18px; border: 2px dashed var(--line-2); border-radius: 14px; background: var(--warm-2); cursor: pointer; text-align: center; }
-.drop:hover, .drop.over { border-color: var(--teal); background: #eef9f5; }
-.drop:focus-within { outline: 3px solid var(--teal-bright); outline-offset: 2px; }
+.drop { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 26px 18px; border: 2px dashed var(--line-2); border-radius: 14px; background: var(--raised); cursor: pointer; text-align: center; }
+.drop:hover, .drop.over { border-color: var(--accent); background: var(--tint); }
+.drop:focus-within { outline: 3px solid var(--accent-bright); outline-offset: 2px; }
 .drop input { position: absolute; width: 1px; height: 1px; opacity: 0; }
-.drop-main { font: 700 13px/1.3 var(--sans); letter-spacing: 0.12em; text-transform: uppercase; color: var(--navy); }
+.drop-main { font: 600 15px/1.3 var(--sans); color: var(--navy); }
 .drop-sub { font-size: 14px; color: var(--ink-2); max-width: 30em; }
 .file-line { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 14px; color: var(--ink-2); }
 .file-line b { color: var(--navy); font-weight: 600; overflow-wrap: anywhere; }
 .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.field > span { font: 700 11px/1.3 var(--sans); letter-spacing: 0.12em; text-transform: uppercase; color: var(--slate); }
+.field > span { font: 600 13px/1.3 var(--sans); color: var(--slate); }
 .field input, .field select, .field textarea { width: 100%; min-width: 0; min-height: 44px; padding: 9px 12px; border: 1px solid var(--line-2); border-radius: 10px; background: var(--white); font: 400 16px/1.3 var(--sans); font-variant-numeric: tabular-nums; }
 .field input:hover, .field select:hover, .field textarea:hover { border-color: var(--slate); }
-.field input:disabled { background: var(--warm-2); color: var(--ink-2); cursor: default; }
+.field input:disabled { background: var(--raised); color: var(--ink-2); cursor: default; }
 .field select { appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--slate) 50%), linear-gradient(135deg, var(--slate) 50%, transparent 50%); background-position: calc(100% - 17px) 55%, calc(100% - 12px) 55%; background-size: 5px 5px; background-repeat: no-repeat; padding-right: 30px; }
 .field textarea { min-height: 150px; resize: vertical; font-family: var(--mono); font-size: 14px; }
 .row2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
 .row3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .check { display: flex; align-items: flex-start; gap: 10px; font-size: 15px; cursor: pointer; }
-.check input { width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--teal); flex: none; }
+.check input { width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--accent); flex: none; }
 .note { font-size: 14px; color: var(--ink-2); }
 .error { font-size: 14px; color: var(--loss); font-weight: 500; }
-.linkbtn { align-self: flex-start; padding: 0; border: 0; background: none; color: var(--teal-ink); font: 700 12px/1.4 var(--sans); letter-spacing: 0.12em; text-transform: uppercase; text-decoration: underline; text-underline-offset: 0.3em; cursor: pointer; }
+.linkbtn { align-self: flex-start; padding: 0; border: 0; background: none; color: var(--accent-ink); font: 600 13px/1.4 var(--sans); text-decoration: underline; text-underline-offset: 0.3em; cursor: pointer; }
 .setups { border-top: 1px solid var(--line); padding-top: 16px; }
 .stepper { display: grid; grid-template-columns: 46px minmax(0, 1fr) 46px; }
-.stepper button { border: 1px solid var(--line-2); background: var(--warm-2); font: 600 20px/1 var(--sans); cursor: pointer; color: var(--navy); }
+.stepper button { border: 1px solid var(--line-2); background: var(--raised); font: 600 20px/1 var(--sans); cursor: pointer; color: var(--navy); }
 .stepper button:first-child { border-radius: 10px 0 0 10px; }
 .stepper button:last-child { border-radius: 0 10px 10px 0; }
 .stepper input { text-align: center; border-radius: 0; border-left: 0; border-right: 0; font-weight: 700; -moz-appearance: textfield; }
 .stepper input::-webkit-outer-spin-button, .stepper input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 
 /* Verdict */
-.state { display: flex; align-items: center; gap: 12px; padding: 14px 18px; border-radius: 12px; font: 700 15px/1.2 var(--sans); letter-spacing: 0.1em; text-transform: uppercase; }
+.state { display: flex; align-items: center; gap: 12px; padding: 14px 18px; border-radius: 12px; font: 700 15px/1.2 var(--sans); }
 .state::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: currentColor; flex: none; }
-.state.pass { color: var(--gain); background: #e3f5ef; }
-.state.wait { color: var(--wait); background: #fbf0dc; }
-.state.fail { color: var(--loss); background: #f9e5e3; }
-.state.idle { color: var(--slate); background: var(--warm-2); }
+.state.pass { color: var(--gain); background: var(--gain-bg); }
+.state.wait { color: var(--wait); background: var(--wait-bg); }
+.state.fail { color: var(--loss); background: var(--loss-bg); }
+.state.idle { color: var(--slate); background: var(--raised); }
 .headline { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.headline > div { background: var(--warm-2); border-radius: 12px; padding: 16px 18px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.k { font: 700 11px/1.3 var(--sans); letter-spacing: 0.12em; text-transform: uppercase; color: var(--slate); }
-.big { font: 400 clamp(2.3rem, 5vw, 3.1rem)/1.05 var(--serif); color: var(--navy); font-variant-numeric: tabular-nums; }
+.headline > div { background: var(--raised); border-radius: 12px; padding: 16px 18px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.k { font: 600 13px/1.3 var(--sans); color: var(--slate); }
+.big { font: 600 clamp(2.3rem, 5vw, 3.1rem)/1.05 var(--display); color: var(--navy); font-variant-numeric: tabular-nums; }
 .stats { width: 100%; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; }
 .stats th, .stats td { padding: 9px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: baseline; }
 .stats th { font-weight: 400; color: var(--ink-2); padding-right: 14px; }
@@ -216,7 +224,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .neg { color: var(--loss) !important; }
 
 /* Chart */
-.chart-card { margin-top: 22px; }
+
 .chart-wrap { padding: 18px 22px 22px; display: flex; flex-direction: column; gap: 12px; }
 .chart-cap { font-size: 15px; color: var(--ink-2); max-width: 70ch; }
 .chart { position: relative; }
@@ -224,19 +232,37 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .legend { display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: 14px; color: var(--ink-2); }
 .legend span { display: inline-flex; align-items: center; gap: 8px; }
 .swatch { width: 20px; height: 0; border-top: 3px solid var(--navy); }
-.swatch.luck { border-top: 2px dashed var(--teal-bright); }
+.swatch.luck { border-top: 2px dashed var(--accent-bright); }
 .swatch.zero { border-top: 1px solid var(--line-2); }
-.gridline { stroke: #ece9e2; stroke-width: 1; }
+.gridline { stroke: #171c25; stroke-width: 1; }
 .axis { stroke: var(--line-2); stroke-width: 1; }
 .tick { fill: var(--ink-2); font: 400 12px var(--sans); }
 .you { fill: none; stroke: var(--navy); stroke-width: 2.5; stroke-linejoin: round; }
-.luck { fill: none; stroke: var(--teal-bright); stroke-width: 2; stroke-dasharray: 6 5; }
-.thresh { stroke: var(--teal-bright); stroke-width: 1.5; stroke-dasharray: 4 4; }
-.thresh-label { fill: var(--teal-ink); font: 600 12px var(--sans); }
-.dot { fill: var(--teal); stroke: var(--white); stroke-width: 3; }
-.dot.goal { fill: var(--white); stroke: var(--teal-bright); stroke-width: 2.5; }
+.luck { fill: none; stroke: var(--accent-bright); stroke-width: 2; stroke-dasharray: 6 5; }
+.thresh { stroke: var(--accent-bright); stroke-width: 1.5; stroke-dasharray: 4 4; }
+.thresh-label { fill: var(--accent-ink); font: 600 12px var(--sans); }
+.dot { fill: var(--accent); stroke: var(--white); stroke-width: 3; }
+.dot.goal { fill: var(--white); stroke: var(--accent-bright); stroke-width: 2.5; }
 .cross { stroke: var(--line-2); stroke-width: 1; }
-.tip { position: absolute; top: 0; left: 0; pointer-events: none; white-space: nowrap; padding: 7px 11px; border-radius: 8px; background: var(--navy); color: var(--white); font: 500 13px/1.4 var(--sans); transform: translate(-50%, calc(-100% - 12px)); box-shadow: 0 6px 18px rgba(35, 36, 58, 0.25); }
+.tip { position: absolute; top: 0; left: 0; pointer-events: none; white-space: nowrap; padding: 7px 11px; border-radius: 8px; background: var(--navy); color: #000; font: 500 13px/1.4 var(--sans); transform: translate(-50%, calc(-100% - 12px)); box-shadow: 0 6px 18px rgba(35, 36, 58, 0.25); }
+
+.bar { fill: none; stroke-width: 2; vector-effect: non-scaling-stroke; }
+.bar.up { stroke: var(--gain); }
+.bar.down { stroke: var(--loss); }
+.trade-chart { display: flex; flex-direction: column; gap: 10px; }
+.trade-chart svg { display: block; width: 100%; height: auto; }
+.tc-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; font: 600 14.5px/1.4 var(--sans); font-variant-numeric: tabular-nums; }
+.tc-nav { display: flex; gap: 8px; }
+.held { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 5 4; opacity: 0.7; }
+.level { stroke-width: 1.6; stroke-dasharray: 7 5; }
+.level.stop { stroke: var(--loss); }
+.level.target { stroke: var(--gain); }
+.enter { fill: var(--accent-bright); stroke: var(--white); stroke-width: 1.5; }
+.leave { fill: var(--ink); stroke: var(--white); stroke-width: 1.5; }
+.key { width: 12px; height: 12px; background: var(--ink); }
+.key.enter { background: var(--accent-bright); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.swatch.stopline { border-top: 2px dashed var(--loss); }
+.swatch.targetline { border-top: 2px dashed var(--gain); }
 
 /* Stop lab */
 .lab-card { display: grid; grid-template-columns: minmax(0, 400px) minmax(0, 1fr); color: var(--ink); }
@@ -244,12 +270,12 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .findings { display: flex; flex-direction: column; gap: 10px; }
 .findings p { font-size: 15px; color: var(--ink-2); }
 .findings strong { color: var(--navy); }
-.findings .lead { font: 400 1.25rem/1.35 var(--serif); color: var(--navy); }
+.findings .lead { font: 600 1.25rem/1.35 var(--display); color: var(--navy); }
 .lab-table-wrap { overflow-x: auto; }
 .lab-steps { margin: 0; padding-left: 1.3em; display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: var(--ink-2); }
 .lab-adjust { border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
 .lab-adjust > * + * { margin-top: 12px; }
-.lab-adjust summary { cursor: pointer; font: 700 12px/1.4 var(--sans); letter-spacing: 0.12em; text-transform: uppercase; color: var(--teal-ink); }
+.lab-adjust summary { cursor: pointer; font: 600 13px/1.4 var(--sans); color: var(--accent-ink); }
 
 /* Saving and listing strategies */
 .save-box { border-top: 1px solid var(--line); gap: 10px; }
@@ -266,22 +292,22 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 /* Sharing a result */
 .head-actions { display: flex; flex-wrap: wrap; gap: 8px 18px; }
-.share-box { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px 16px; border-radius: 12px; background: var(--warm-2); }
+.share-box { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px 16px; border-radius: 12px; background: var(--raised); }
 .share-box input { font-family: var(--mono); font-size: 13px; }
 .share-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
-.shared-text { font: 400 1.15rem/1.4 var(--serif); color: var(--navy); }
+.shared-text { font: 500 1.08rem/1.45 var(--display); color: var(--navy); }
 
 /* Strategy builder: the rule reads as a sentence with fields inside it */
 .visually-hidden { position: absolute !important; width: 1px !important; height: 1px !important; min-height: 0 !important; margin: -1px; padding: 0 !important; overflow: hidden; clip: rect(0 0 0 0); border: 0 !important; }
 .linkbtn.inline { display: inline; align-self: auto; font-size: 11.5px; }
-.linkbtn.inline:focus-within { outline: 3px solid var(--teal-bright); outline-offset: 2px; }
-.sentence { font: 400 1.1rem/2.5 var(--serif); color: var(--navy); }
+.linkbtn.inline:focus-within { outline: 3px solid var(--accent-bright); outline-offset: 2px; }
+.sentence { font: 450 1.1rem/2.5 var(--display); color: var(--navy); }
 .sentence select, .sentence input { display: inline-block; vertical-align: baseline; max-width: 100%; min-height: 40px; padding: 5px 10px; margin: 0 2px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--white); font: 600 15px/1.2 var(--sans); color: var(--navy); font-variant-numeric: tabular-nums; }
 .sentence select:hover, .sentence input:hover { border-color: var(--slate); }
 .sentence input[type="number"] { width: 5.2em; }
 .sentence input[type="time"] { width: 9.2em; }
 .sentence [hidden] { display: none; }
-.b-rule { margin: 0; font: 400 1.12rem/1.45 var(--serif); color: var(--navy); }
+.b-rule { margin: 0; font: 500 1.08rem/1.45 var(--display); color: var(--navy); }
 
 /* Strategy builder: the trader's own words in, a result card out, in the site's card style */
 .b-card .card-head .sub, .b-results .card-head .sub { overflow-wrap: anywhere; }
@@ -292,71 +318,77 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .b-results > .card[hidden] { display: none; }
 .read-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .read-chips:empty { display: none; }
-.read-chips li { padding: 4px 10px; border-radius: 999px; background: #e3f5ef; color: var(--teal-ink); font: 500 13px/1.3 var(--sans); }
-.read-chips li.assumed { background: var(--warm-2); color: var(--ink-2); }
+.read-chips li { padding: 4px 10px; border-radius: 999px; background: var(--tint); color: var(--accent-ink); font: 500 13px/1.3 var(--sans); }
+.read-chips li.assumed { background: var(--raised); color: var(--ink-2); }
 .read-chips li.assumed::after { content: " · assumed"; color: var(--slate); }
 .headline.kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .kpis:empty { display: none; }
-.kpi b { display: block; font: 400 clamp(1.6rem, 3vw, 2.1rem)/1.1 var(--serif); color: var(--navy); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.spark { display: block; width: 100%; height: 120px; }
+.kpi b { display: block; font: 600 clamp(1.6rem, 3vw, 2.1rem)/1.1 var(--display); color: var(--navy); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.spark { display: block; width: 100%; height: 160px; }
 .spark .zero { stroke: var(--line-2); stroke-width: 1; vector-effect: non-scaling-stroke; }
 .spark .line { fill: none; stroke: var(--navy); stroke-width: 2.5; vector-effect: non-scaling-stroke; }
-.spark .area { fill: rgba(23, 128, 106, 0.08); }
+.spark .area { fill: rgba(74, 112, 255, 0.16); }
 .b-edit { border-top: 1px solid var(--line); padding-top: 12px; }
-.b-edit summary { cursor: pointer; font: 700 12px/1.4 var(--sans); letter-spacing: 0.12em; text-transform: uppercase; color: var(--teal-ink); }
+.b-edit summary { cursor: pointer; font: 600 13px/1.4 var(--sans); color: var(--accent-ink); }
 .b-edit > * + * { margin-top: 12px; }
-.b-rules-note { max-width: 860px; margin: 22px auto 0; text-align: center; }
+.b-rules-note { max-width: 80ch; margin: 22px 0 0; }
 #b-versions .rule-cell { min-width: 280px; white-space: normal; text-align: left; font-size: 14px; color: var(--ink-2); }
-#b-versions tr.now th, #b-versions tr.now td { background: #eef9f5; }
+#b-versions tr.now th, #b-versions tr.now td { background: var(--tint); }
 @media (max-width: 760px) {
   .b-controls { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .headline.kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 480px) { .b-controls { grid-template-columns: minmax(0, 1fr); } }
 .lab-table th, .lab-table td { padding: 8px 10px; text-align: right; white-space: nowrap; }
-.lab-table thead th { font: 700 11px/1.3 var(--sans); letter-spacing: 0.1em; text-transform: uppercase; color: var(--slate); border-bottom: 2px solid var(--line-2); }
+.lab-table thead th { font: 600 13px/1.3 var(--sans); color: var(--slate); border-bottom: 2px solid var(--line-2); }
 .lab-table tbody th { color: var(--navy); font-weight: 600; text-align: right; }
-.lab-table tr.now { background: #eef9f5; }
-.lab-table tr.best th { color: var(--teal-ink); }
-.grid-art { display: block; width: min(100%, 520px); height: auto; margin: 0 auto 8px; opacity: 0.9; }
+.lab-table tr.now { background: var(--tint); }
+.lab-table tr.best th { color: var(--accent-ink); }
 
-/* Information cards */
 /* How it works: the method as four numbered steps, filled with the example's live numbers */
-.steps { list-style: none; counter-reset: step; margin: 0 auto; padding: 0; max-width: 980px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; }
+.steps { list-style: none; counter-reset: step; margin: 0; padding: 0; max-width: 1080px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; }
 .steps li { counter-increment: step; position: relative; min-width: 0; background: var(--white); border: 1px solid var(--line); border-radius: 16px; padding: 26px 26px 26px 78px; }
-.steps li::before { content: counter(step); position: absolute; left: 24px; top: 24px; width: 36px; height: 36px; border-radius: 50%; background: var(--navy); color: var(--white); font: 600 16px/36px var(--sans); text-align: center; }
-.steps h3 { font: 400 1.3rem/1.25 var(--serif); color: var(--navy); margin-bottom: 8px; }
+.steps li::before { content: counter(step); position: absolute; left: 24px; top: 24px; width: 36px; height: 36px; border-radius: 50%; background: var(--accent-bright); color: #fff; font: 600 16px/36px var(--sans); text-align: center; }
+.steps h3 { font: 600 1.3rem/1.25 var(--display); color: var(--navy); margin-bottom: 8px; padding-right: 88px; }
+.step-art { position: absolute; right: 22px; top: 18px; width: 72px; height: 44px; fill: none; stroke: var(--navy); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.step-art .faint { stroke: var(--line-2); stroke-width: 1.5; }
+.step-art .teal { stroke: var(--accent-bright); }
+.step-art .mark { stroke: var(--accent-bright); stroke-width: 1.5; stroke-dasharray: 4 4; }
+.step-art .end { fill: var(--accent); stroke: #000; }
+@media (max-width: 560px) {
+  .step-art { display: none; }
+  .steps h3 { padding-right: 0; }
+}
 .steps p { font-size: 15.5px; color: var(--ink-2); }
 .steps b { color: var(--navy); font-variant-numeric: tabular-nums; white-space: nowrap; }
 
+.more { border: 0; max-width: 80ch; margin-top: 18px; }
+.more summary { justify-content: flex-start; gap: 10px; padding: 8px 0; font: 600 14.5px/1.4 var(--sans); color: var(--accent-ink); }
+.more summary::after { font-size: 18px; color: inherit; }
+.more p { padding: 0 0 10px; font-size: 14.5px; }
+
 /* Export help */
-.faq { max-width: 860px; margin: 0 auto; border-top: 1px solid var(--line); }
+.faq { max-width: 860px; margin: 0; border-top: 1px solid var(--line); }
 details { border-bottom: 1px solid var(--line); }
-summary { list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 20px 4px; cursor: pointer; font: 400 1.3rem/1.3 var(--serif); color: var(--navy); }
+summary { list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 20px 4px; cursor: pointer; font: 600 1.3rem/1.3 var(--display); color: var(--navy); }
 summary::-webkit-details-marker { display: none; }
-summary::after { content: "+"; font: 400 26px/1 var(--sans); color: var(--teal); }
+summary::after { content: "+"; font: 400 26px/1 var(--sans); color: var(--accent); }
 details[open] summary::after { content: "\2212"; }
 details p { padding: 0 4px 20px; color: var(--ink-2); max-width: 70ch; }
 
 /* Developers */
 .dev { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px 56px; align-items: center; }
-.dev h2 { font: 400 clamp(1.9rem, 3.6vw, 2.6rem)/1.15 var(--serif); }
-.dev h2 em { color: var(--mint); }
-.dev p { color: #c9cddc; margin-top: 16px; }
+.dev h2 { font: 600 clamp(1.9rem, 3.6vw, 2.6rem)/1.15 var(--display); }
+.dev h2 em { color: var(--accent-soft); }
+.dev p { color: var(--ink-2); margin-top: 16px; }
 .dev .actions { margin-top: 24px; }
-pre { margin: 0; padding: 18px 20px; overflow-x: auto; border-radius: 14px; background: #191a2c; color: #e6e8f2; font: 400 14px/1.6 var(--mono); border: 1px solid #3a3c5c; }
-.pill.on-navy { border-color: var(--white); color: var(--white); }
-.pill.on-navy:hover { background: var(--white); color: var(--navy); }
+pre { margin: 0; padding: 18px 20px; overflow-x: auto; border-radius: 14px; background: var(--white); color: #e6e8f2; font: 400 14px/1.6 var(--mono); border: 1px solid #3a3c5c; }
 
 /* Footer */
-.footer { background: var(--navy); color: #c9cddc; padding: 56px 0 32px; border-top: 1px solid #3a3c5c; }
-.footer .cols { display: grid; grid-template-columns: 1.4fr repeat(3, minmax(0, 1fr)); gap: 32px; }
-.footer h2 { font: 700 12px/1.2 var(--sans); letter-spacing: 0.14em; text-transform: uppercase; color: var(--white); margin-bottom: 14px; }
-.footer ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
-.footer a { color: #c9cddc; text-decoration: none; font-size: 14px; }
-.footer a:hover { color: var(--mint); }
-.footer .about p { font-size: 14px; max-width: 30em; margin-top: 12px; }
-.footer .legal { margin-top: 40px; padding-top: 22px; border-top: 1px solid #3a3c5c; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; font-size: 13px; }
+.footer { border-top: 1px solid var(--line); padding: 22px 0 30px; font-size: 14px; color: var(--ink-2); }
+.footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 28px; }
+.footer ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 20px; }
+.footer a { color: var(--ink-2); }
 
 /* Prop-firm simulator */
 .headline.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -370,51 +402,16 @@ pre { margin: 0; padding: 18px 20px; overflow-x: auto; border-radius: 14px; back
 .slice-bar.neg { background: var(--loss); }
 
 /* Motion. Results arrive the way they are worked out: lines draw from the first trade to the
-   last, numbers count to their value, sections rise into view, and the top bar marks where
-   the reader is. Movement only runs for visitors whose system allows it, and nothing is
-   hidden from a visitor without JavaScript. */
-.hero { position: relative; isolation: isolate; }
-.hero::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background-image: radial-gradient(circle, rgba(35, 36, 58, 0.11) 1.1px, transparent 1.5px); background-size: 22px 22px; -webkit-mask-image: radial-gradient(ellipse 48% 75% at 76% 50%, #000 10%, transparent 72%); mask-image: radial-gradient(ellipse 48% 75% at 76% 50%, #000 10%, transparent 72%); }
-@media (max-width: 960px) {
-  /* One column: the dots sit behind the sample card, below the text, not behind the words. */
-  .hero::before { -webkit-mask-image: radial-gradient(ellipse 90% 30% at 50% 84%, #000 10%, transparent 72%); mask-image: radial-gradient(ellipse 90% 30% at 50% 84%, #000 10%, transparent 72%); }
-}
-.sample-plot { position: relative; }
-.live { position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: var(--navy); box-shadow: 0 0 0 3px var(--white); pointer-events: none; }
-.live::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--navy); opacity: 0; }
-.topbar { transition: box-shadow 0.25s ease; }
-.topbar.scrolled { box-shadow: 0 6px 22px rgba(35, 36, 58, 0.22); }
-.nav a { transition: border-color 0.2s ease; }
-.nav a[aria-current="true"] { border-bottom-color: var(--mint); }
-.pill, .toggles button, .drop, .state, .steps li { transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, box-shadow 0.25s ease, transform 0.2s ease; }
+   last and numbers count to their value. Movement only runs for visitors whose system allows it. */
+.pill, .toggles button, .drop, .rail li a { transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease; }
 .meter span { transition: width 0.6s cubic-bezier(0.2, 0.7, 0.2, 1); }
 @media (prefers-reduced-motion: no-preference) {
-  .hero .eyebrow, .hero h1, .hero .dots, .hero .lede, .hero .actions, .sample { animation: rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
-  .hero h1 { animation-delay: 0.05s; }
-  .hero .dots { animation-delay: 0.1s; }
-  .hero .lede { animation-delay: 0.15s; }
-  .hero .lede + .lede { animation-delay: 0.2s; }
-  .hero .actions { animation-delay: 0.25s; }
-  .sample { animation-delay: 0.12s; }
-  .hero::before { animation: drift 40s linear infinite; }
-  .live { animation: pop 0.35s 1.05s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
-  .live::after { animation: ping 2.4s 1.4s ease-out infinite; }
   .draw { animation: draw 1.1s cubic-bezier(0.35, 0.6, 0.25, 1) both; }
   .late { animation: fade 0.35s 0.95s ease both; }
-  .pill:hover { transform: translateY(-1px); }
-  .pill:active, .pill:disabled:hover { transform: none; }
-  .steps li:hover { transform: translateY(-3px); box-shadow: 0 14px 32px rgba(35, 36, 58, 0.09); }
-  .drop.over { transform: scale(1.01); }
   .state.bump::before { animation: ring 0.9s ease-out; }
-  .motion .reveal { opacity: 0; transform: translateY(18px); }
-  .motion .reveal.in { opacity: 1; transform: none; transition: opacity 0.6s ease var(--d, 0s), transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) var(--d, 0s); }
 }
-@keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
-@keyframes pop { from { opacity: 0; transform: scale(0.3); } to { opacity: 1; transform: none; } }
-@keyframes ping { 0% { opacity: 0.45; transform: scale(1); } 70%, 100% { opacity: 0; transform: scale(3.4); } }
 @keyframes ring { from { box-shadow: 0 0 0 0 currentColor; } to { box-shadow: 0 0 0 10px transparent; } }
-@keyframes drift { from { background-position: 0 0; } to { background-position: 22px 22px; } }
 /* Each line is uncovered from left to right, trade by trade. */
 @keyframes draw { from { clip-path: inset(-10% 100% -10% -2%); } to { clip-path: inset(-10% -2% -10% -2%); } }
 
@@ -422,124 +419,109 @@ pre { margin: 0; padding: 18px 20px; overflow-x: auto; border-radius: 14px; back
 .print-only { display: none; }
 @media print {
   @page { margin: 14mm; }
-  body { font-size: 11pt; color: #000; }
-  .topbar, .hero, .facts, #prop, #timing, #compare, #lab, #builder, #how, #export, #questions, #developers, .footer, .skip, noscript,
-  .toggles, .section-head, #pane-import .drop, #load-example, .head-actions, .share-box, .chart-cap, .tip { display: none !important; }
-  .print-only { display: block; margin-bottom: 10mm; }
-  .print-only h1 { font: 400 20pt/1.2 var(--serif); color: #000; }
+  :root { --navy: #111; --ink: #111; --ink-2: #444; --slate: #555; --white: #fff; --warm-2: #fff; --line: #ccc; --line-2: #999; --gain: #0a7a55; --loss: #b32a26; --wait: #8f5600; --accent-bright: #2447e8; color-scheme: light; }
+  .gridline { stroke: #ddd; }
+  body { font-size: 11pt; color: #000; background: #fff; }
+  #app { display: block; }
+  .rail, .status-bar, .banner, .facts, .footer, .skip, noscript, .b-inputs, .toggles, .head-actions, .share-box, .chart-cap, .tip { display: none !important; }
+  body main > section.section { display: none !important; }
+  body main > #check { display: block !important; padding: 0; }
+  .print-only { display: block; margin-bottom: 8mm; }
+  .print-only h1 { font: 600 20pt/1.2 var(--display); color: #000; }
   .print-only p { font-size: 9.5pt; color: #333; margin-top: 2mm; }
-  .section { padding: 0 !important; background: #fff !important; }
   .wrap { max-width: none; padding: 0; }
-  .desk { display: block !important; }
-  .desk > .card:first-child { display: none !important; }
-  .card { box-shadow: none; border: 1px solid #999; border-radius: 6px; }
-  .headline, .state, .chart-card { break-inside: avoid; }
+  .bench { display: block; }
+  .card { border: 1px solid #999; border-radius: 6px; margin-bottom: 6mm !important; }
+  .answer, .chart-card { break-inside: avoid; }
   .card-body { padding: 4mm 5mm; gap: 3mm; }
   .stats { font-size: 10pt; }
   .stats th, .stats td { padding: 1.6mm 0; }
-  .big { font-size: 26pt; }
-  .chart-card { margin-top: 6mm; }
-  .state, .headline > div { border: 1px solid #999; }
   a { color: #000; text-decoration: none; }
-  .motion .reveal, .draw, .late { opacity: 1 !important; transform: none !important; animation: none !important; }
+  .draw, .late { opacity: 1 !important; animation: none !important; }
 }
 
-@media (max-width: 960px) {
-  .hero .wrap, .desk, .lab-card, .dev { grid-template-columns: minmax(0, 1fr); }
-  .lab-inputs { border-right: 0; border-bottom: 1px solid var(--line); }
-  .steps { grid-template-columns: minmax(0, 1fr); }
-  .footer .cols { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 1180px) {
+  .bench { grid-template-columns: minmax(0, 1fr); grid-template-areas: "verdict" "inputs" "chart" "stats"; }
   .facts .wrap { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-@media (max-width: 720px) {
-  .topbar .wrap { padding-top: 10px; padding-bottom: 10px; }
-  .nav { margin-left: 0; width: 100%; overflow-x: auto; flex-wrap: nowrap; padding-bottom: 4px; }
-  .nav a { white-space: nowrap; }
-  .facts .wrap { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+@media (max-width: 960px) {
+  .lab-card, .dev { grid-template-columns: minmax(0, 1fr); }
+  .lab-inputs { border-right: 0; border-bottom: 1px solid var(--line); }
+  .steps { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 860px) {
+  .banner { flex-direction: column; align-items: stretch; min-height: 0; }
+  .mc { position: relative; inset: auto; order: -1; height: 250px; -webkit-mask-image: none; mask-image: none; }
+  .banner .say { width: auto; padding: 10px 20px 24px; gap: 12px; }
+  #app { display: block; }
+  body { padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px)); }
+  .wrap { padding-left: max(18px, env(safe-area-inset-left, 0px)); padding-right: max(18px, env(safe-area-inset-right, 0px)); }
+  .rail { position: static; height: auto; padding: 14px 8px; overflow: visible; }
+  .rail .brand { padding-bottom: 0; }
+  .rail h2, .rail .foot, .rail li svg { display: none; }
+  .rail nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 9; display: flex; gap: 4px; overflow-x: auto; padding: 9px 10px calc(9px + env(safe-area-inset-bottom, 0px)); background: var(--rail); border-top: 1px solid #232c43; }
+  .rail ul { flex-direction: row; gap: 4px; }
+  .rail li a { padding: 13px 14px; white-space: nowrap; font-weight: 600; font-size: 14px; }
+  .status-bar { padding: 10px 18px; gap: 6px 18px; min-height: 0; }
+  .status-bar dl div:not(:first-child) { display: none; }
+  main > section.section { padding-top: 22px; }
 }
 @media (max-width: 480px) {
   .row2, .row3, .headline, .headline.three { grid-template-columns: minmax(0, 1fr); }
-  .footer .cols { grid-template-columns: minmax(0, 1fr); }
+  .b-verdict .answer { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .facts .wrap { grid-template-columns: minmax(0, 1fr); gap: 18px; }
   .card-head, .card-body, .chart-wrap { padding-left: 16px; padding-right: 16px; }
-  .sample { padding: 18px; }
-  .sample-nums b { font-size: 1.45rem; }
 }
 </style>
 </head>
 <body>
-<a class="skip" href="#check">Skip to the check</a>
-<header class="topbar">
-  <div class="wrap">
-    <a class="brand" href="#top" aria-label="algobacktesting home">
-      <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="none" stroke="#ffffff" stroke-width="1.5"/><path d="M8 21l5-5 4 3 7-8" fill="none" stroke="#6fe0c4" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      algobacktesting
-    </a>
-    <nav class="nav" aria-label="Site">
-      <a href="#check">The check</a>
-      <a href="#prop">Prop challenge</a>
-      <a href="#timing">Timing</a>
-      <a href="#compare">Compare</a>
-      <a href="#lab">Stop lab</a>
-      <a href="#builder">Builder</a>
-      <a href="#questions">Questions</a>
-      <a href="https://github.com/TheMarketMakerHoldings/algobacktesting" class="nav-out">GitHub</a>
+<a class="skip" href="#top">Skip to the tool</a>
+<div id="app">
+  <header class="rail">
+    <a class="brand" href="#check" aria-label="algobacktesting: the check"><svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#2f57ff"/><path d="M7 22l6-6 4 3 8-9" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>algobacktesting</a>
+    <nav aria-label="Site">
+      <h2>Tools</h2>
+      <ul>
+        <li><a href="#check"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l5 5L20 6"/></svg>The check</a></li>
+        <li><a href="#prop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4v16M6 5h11l-2 4 2 4H6"/></svg>Prop challenge</a></li>
+        <li><a href="#timing"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l3 2M12 3a9 9 0 100 18 9 9 0 000-18z"/></svg>Best hours</a></li>
+        <li><a href="#compare"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Compare</a></li>
+        <li><a href="#lab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16M9 5v4M15 10v4M7 15v4"/></svg>Stop lab</a></li>
+        <li><a href="#builder"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3"/></svg>Strategy builder</a></li>
+      </ul>
+      <h2>Learn</h2>
+      <ul>
+        <li><a href="#how"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9a3 3 0 115 2c-1 1-2 1.500-2 3M12 18h.01"/></svg>How it works</a></li>
+        <li><a href="#export"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Get your trades</a></li>
+        <li><a href="#questions"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v10H9l-4 4z"/></svg>Questions</a></li>
+        <li><a href="#developers"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7l-5 5 5 5M15 7l5 5-5 5"/></svg>For developers</a></li>
+      </ul>
     </nav>
-  </div>
-</header>
-
+    <p class="foot">Your files stay on this device.</p>
+  </header>
+  <div>
+    <div class="status-bar" role="group" aria-label="Your result so far">
+      <div class="what"><span id="now-file">Example file</span><small id="now-trades"></small></div>
+      <dl><div><dt>probability it's real</dt><dd id="now-prob">&ndash;</dd></div><div><dt>net result</dt><dd id="now-net">&ndash;</dd></div><div><dt>trades to prove it</dt><dd id="now-need">&ndash;</dd></div></dl>
+      <span class="verdict" id="now-verdict"></span>
+    </div>
 <main id="top">
-  <section class="hero">
+  <section class="section" id="check" aria-labelledby="check-title">
     <div class="wrap">
-      <div>
-        <span class="eyebrow">Backtest and trade-record check · open source</span>
-        <h1>Is your trading edge real, <em>or luck?</em></h1>
-        <div class="dots" aria-hidden="true"></div>
-        <p class="lede">Import one strategy's trades from TradingView, TopstepX, Quantower, NinjaTrader or thinkorswim. The check holds your results to what the luckiest of the strategies you tried would have made with no edge at all, using the Deflated Sharpe Ratio (Bailey and López de Prado, 2014).</p>
-        <p class="lede">It runs in your browser. Your files are never uploaded, there is no sign-up, and there is nothing to buy.</p>
-        <div class="actions">
-          <a class="pill teal" href="#check">Check my trades</a>
-          <a class="pill line" href="#how">See the method</a>
+      <header class="banner">
+        <div class="say">
+          <h1 id="check-title">What is the probability your edge is real?</h1>
+          <p id="check-intro">Synthetic example loaded. Drop in your own trades to replace it.</p>
+          <p class="small" id="mc-say"></p>
+          <button type="button" class="pill ghost small" id="mc-again" hidden>Run it again</button>
         </div>
-      </div>
-      <figure class="sample" aria-labelledby="sample-cap">
-        <div class="sample-head"><span class="k">Sample result</span><span class="sub">from the page's made-up example file</span></div>
-        <div class="state idle" id="hs-verdict">Working it out</div>
-        <div class="sample-nums">
-          <div><span class="k">Chance the edge is real</span><b id="hs-prob">&ndash;</b></div>
-          <div><span class="k">Trades</span><b id="hs-trades">&ndash;</b></div>
-          <div><span class="k">Net after fees</span><b id="hs-net">&ndash;</b></div>
-        </div>
-        <div class="sample-plot">
-          <svg class="sample-chart" id="hs-chart" viewBox="0 0 400 130" preserveAspectRatio="none" role="img" aria-label="Sample running profit against luck alone"></svg>
-          <span class="live" id="hs-live" aria-hidden="true" hidden></span>
-        </div>
-        <figcaption id="sample-cap" class="note">Solid line: the example strategy's running profit. Dashed: what the best of its 5 setups would typically have made by luck alone. Worked out live by the same code that checks your file.</figcaption>
-      </figure>
-    </div>
-  </section>
-
-  <section class="facts" aria-label="Why you can check this">
-    <div class="wrap">
-      <div class="fact"><b>Reproduces the papers</b><span>Every worked example in Bailey and López de Prado (2012, 2014) and Bailey et al. (2017) reproduces to the printed precision. <a href="https://github.com/TheMarketMakerHoldings/algobacktesting/blob/main/docs/paper/verification-report.md">Verification report</a></span></div>
-      <div class="fact"><b>Open source, tested</b><span>MIT licence. Over 250 automated tests run on every change, including this page's math against the Python library. <a href="https://github.com/TheMarketMakerHoldings/algobacktesting">Code on GitHub</a></span></div>
-      <div class="fact"><b>Private by construction</b><span>Files are read on your device, and the page's security policy blocks it from sending data to any other site. <a href="#questions">How privacy works</a></span></div>
-      <div class="fact"><b>Independent</b><span>Built by Daniel Heidary as an open research tool. No accounts, no ads, nothing for sale. Statistics about past results, not advice.</span></div>
-    </div>
-  </section>
-
-  <section class="section warm" id="check" aria-labelledby="check-title">
-    <div class="wrap">
-      <div class="section-head">
-        <span class="eyebrow">The check</span>
-        <h2 id="check-title">One strategy, <em>one honest answer</em></h2>
-        <div class="dots center" aria-hidden="true"></div>
-        <p id="check-intro">The page opens on a made-up example. Drop your own export to replace it.</p>
-      </div>
+        <div class="mc" id="mc-box" hidden><canvas id="mc" role="img" aria-labelledby="mc-say"></canvas></div>
+      </header>
       <div class="print-only"><h1>Strategy check · algobacktesting.com</h1><p id="print-meta">Statistics about past results. Not financial advice.</p></div>
-      <noscript><p class="error">This page needs JavaScript to work out your result. Nothing you enter leaves your browser.</p></noscript>
+      <noscript><p class="error">Your result is worked out with JavaScript, so it needs to be switched on. Nothing you enter leaves your browser.</p></noscript>
 
-      <div class="desk">
-        <section class="card" aria-labelledby="input-title">
+      <div class="bench">
+        <section class="card b-inputs" aria-labelledby="input-title">
           <div class="card-head">
             <h3 id="input-title">Your trades</h3>
             <div class="toggles" role="group" aria-label="How to enter your results">
@@ -553,7 +535,7 @@ pre { margin: 0; padding: 18px 20px; overflow-x: auto; border-radius: 14px; back
               <label class="drop" id="drop">
                 <input type="file" id="in-file" accept=".csv,.txt,text/csv">
                 <span class="drop-main">Drop your trades CSV</span>
-                <span class="drop-sub">or click to choose a file. TradingView, TopstepX, Quantower, NinjaTrader, thinkorswim, or any CSV with a profit/loss column.</span>
+                <span class="drop-sub">TradingView, TopstepX, Quantower, NinjaTrader, thinkorswim, or any CSV with a P&amp;L column.</span>
               </label>
               <div class="file-line" id="file-line" aria-live="polite"></div>
               <div class="row2">
@@ -569,7 +551,7 @@ pre { margin: 0; padding: 18px 20px; overflow-x: auto; border-radius: 14px; back
               <label class="field"><span>Profit or loss of each trade, one per line</span>
                 <textarea id="in-pasted" spellcheck="false" placeholder="312.50&#10;-141.62&#10;-129.12&#10;..."></textarea>
               </label>
-              <p class="note" id="paste-note">Any unit works, as long as every trade uses the same one.</p>
+              <p class="note" id="paste-note">Dollars, points or R all work, as long as every trade uses the same one.</p>
             </div>
 
             <div class="card-body" id="pane-quick" style="padding:0" hidden>
@@ -578,18 +560,18 @@ pre { margin: 0; padding: 18px 20px; overflow-x: auto; border-radius: 14px; back
                 <label class="field"><span>Win ÷ loss</span><input type="number" id="in-rr" min="0.1" max="20" step="0.1" value="1.5" inputmode="decimal"></label>
                 <label class="field"><span>Trades</span><input type="number" id="in-trades" min="10" max="100000" step="1" value="120" inputmode="numeric"></label>
               </div>
-              <p class="note">Assumes every trade risks the same amount and ends at its target or its stop. Results are in R, the amount risked per trade.</p>
+              <p class="note">Assumes equal risk and a target or stop exit on every trade. Results in R.</p>
             </div>
 
             <div class="card-body" id="pane-shared" style="padding:0" hidden>
               <p class="shared-text" id="shared-text"></p>
-              <p class="note">The verdict is worked out again here from the numbers in the link. The page cannot check them against real trades, so treat a shared result as a claim. Change the setups below to see how much the verdict depends on them.</p>
+              <p class="note">Recalculated from the link's summary numbers. The trades aren't in it, so treat it as a claim.</p>
               <button type="button" class="linkbtn" id="shared-leave">Check your own trades</button>
             </div>
 
             <div class="card-body" id="pane-built" style="padding:0" hidden>
               <p class="shared-text" id="built-text"></p>
-              <p class="note">Trades from the strategy builder, after fees. The setups count below includes every version you tested there on this visit: add any you tried before.</p>
+              <p class="note">From the strategy builder, after fees. Versions tested on this visit are already counted below; add earlier ones.</p>
               <a class="linkbtn" href="#builder">Change the rule</a>
             </div>
 
@@ -600,48 +582,44 @@ pre { margin: 0; padding: 18px 20px; overflow-x: auto; border-radius: 14px; back
                 <input type="number" id="in-setups" min="1" max="10000" step="1" value="5" inputmode="numeric" aria-labelledby="setups-label">
                 <button type="button" id="setups-inc" aria-label="One more setup">+</button>
               </div>
-              <p class="note">A setup is any strategy, indicator or set of rules you tested. Tried 10 ideas and kept this one because it did best? Enter 10: the best of 10 looks good by luck alone, so the check raises the bar. Only ever tried this one? Leave 1.</p>
+              <p class="note">Count every variation you tested, including dropped ones. This corrects for selection bias.</p>
             </div>
             <p class="error" id="calc-error" role="alert" hidden></p>
           </form>
           <div class="card-body save-box" id="save-box">
             <div class="save-row">
               <label class="field"><span>Save these trades as</span><input type="text" id="save-name" maxlength="60" placeholder="A name, e.g. NQ opening range v2" autocomplete="off" spellcheck="false"></label>
-              <button type="button" class="pill teal small" id="save-btn">Save</button>
+              <button type="button" class="pill main small" id="save-btn">Save</button>
             </div>
-            <p class="note" id="save-note" aria-live="polite">Kept in this browser on this device, never uploaded. Compare saved strategies in the Compare section.</p>
+            <p class="note" id="save-note" aria-live="polite">Saved in this browser only, never uploaded. Compare them under Compare.</p>
           </div>
         </section>
 
-        <section class="card" aria-labelledby="verdict-title">
+        <section class="card b-verdict" aria-labelledby="verdict-title">
           <div class="card-head"><h3 id="verdict-title">Verdict</h3><span class="sub" id="verdict-source"></span><span class="head-actions"><button type="button" class="linkbtn" id="share-open" aria-expanded="false" aria-controls="share-box">Share</button><button type="button" class="linkbtn" id="print-report">Save as PDF</button></span></div>
           <div class="card-body">
             <div class="share-box" id="share-box" hidden>
               <label class="field"><span>Link to this result</span><input type="text" id="share-url" readonly spellcheck="false"></label>
               <div class="share-actions">
-                <button type="button" class="pill teal small" id="share-copy">Copy link</button>
+                <button type="button" class="pill main small" id="share-copy">Copy link</button>
                 <a class="pill line small" id="share-x" href="https://x.com/intent/tweet" target="_blank" rel="noopener noreferrer">Post on X</a>
                 <span class="sub" id="share-copied" aria-live="polite"></span>
               </div>
               <p class="note" id="share-note"></p>
             </div>
-            <div role="status" class="card-body" style="padding:0;gap:12px">
+            <div role="status" class="answer">
               <div class="state idle" id="out-verdict">Waiting for trades</div>
-              <div class="headline">
-                <div><span class="k">Chance the edge is real</span><span class="big" id="out-prob">–</span><span class="sub" id="out-prob-sub"></span></div>
-                <div><span class="k">Trades needed to prove it</span><span class="big" id="out-need">–</span><span class="sub" id="out-need-sub"></span></div>
-              </div>
+              <div><span class="k">Probability the edge is real</span><span class="big" id="out-prob">–</span><span class="sub" id="out-prob-sub"></span></div>
+              <div><span class="k">Trades needed to prove it</span><span class="big" id="out-need">–</span><span class="sub" id="out-need-sub"></span></div>
             </div>
-            <table class="stats"><caption hidden>Trade statistics</caption><tbody id="stats-body"></tbody></table>
           </div>
         </section>
-      </div>
 
       <section class="card chart-card" aria-labelledby="chart-title">
         <div class="card-head">
-          <h3 id="chart-title">Chart</h3>
+          <h3 id="chart-title">Your profit against no edge</h3>
           <div class="toggles" role="group" aria-label="Which chart">
-            <button type="button" id="chart-equity" aria-pressed="true">Profit vs luck</button>
+            <button type="button" id="chart-equity" aria-pressed="true">Profit vs no edge</button>
             <button type="button" id="chart-proof" aria-pressed="false">Trades to prove it</button>
           </div>
         </div>
@@ -654,16 +632,22 @@ pre { margin: 0; padding: 18px 20px; overflow-x: auto; border-radius: 14px; back
           <div class="legend" id="legend"></div>
         </div>
       </section>
+
+      <section class="card b-stats" aria-labelledby="stats-title">
+        <div class="card-head"><h3 id="stats-title">The numbers</h3></div>
+        <div class="card-body">
+          <table class="stats"><caption hidden>Trade statistics</caption><tbody id="stats-body"></tbody></table>
+        </div>
+      </section>
+      </div>
     </div>
   </section>
 
   <section class="section" id="prop" aria-labelledby="prop-title">
     <div class="wrap">
       <div class="section-head">
-        <span class="eyebrow">Prop-firm challenge</span>
         <h2 id="prop-title">Would this strategy <em>pass an evaluation?</em></h2>
-        <div class="dots center" aria-hidden="true"></div>
-        <p>Replays the trades from the check above in random order, 5,000 times, under an evaluation's rules, and counts how often you pass or blow the account. Firms change their rules: check yours and type them in.</p>
+        <p>Resamples your trades through 5,000 evaluations. Set the rules to match your firm's.</p>
       </div>
       <div class="card lab-card">
         <form class="card-body lab-inputs" id="prop-form" autocomplete="off">
@@ -696,31 +680,29 @@ pre { margin: 0; padding: 18px 20px; overflow-x: auto; border-radius: 14px; back
             <label class="field"><span id="prop-perday-label">Trades per day</span><input type="number" id="prop-perday" min="1" max="200" step="1" value="3" inputmode="numeric"></label>
             <label class="field"><span>Max trading days (0 = none)</span><input type="number" id="prop-days" min="0" max="2000" step="1" value="0" inputmode="numeric"></label>
           </div>
-          <p class="note" id="prop-perday-note">Trades per day comes from your file when it has trade dates.</p>
+          <p class="note" id="prop-perday-note">If your file has trade dates, trades per day fills itself in.</p>
           <p class="note">A trailing limit never rises above your starting balance. Amounts are in the same money as your trades.</p>
         </form>
         <div class="card-body lab-out">
           <div role="status" class="card-body" style="padding:0;gap:12px">
             <div class="headline three">
-              <div><span class="k">Chance to pass</span><span class="big" id="prop-pass">–</span></div>
-              <div><span class="k">Chance to fail</span><span class="big" id="prop-fail">–</span></div>
+              <div><span class="k">Probability of passing</span><span class="big" id="prop-pass">–</span></div>
+              <div><span class="k">Probability of failing</span><span class="big" id="prop-fail">–</span></div>
               <div><span class="k">Median days to pass</span><span class="big" id="prop-days-out">–</span></div>
             </div>
             <div class="meter" id="prop-meter" aria-hidden="true"><span class="m-pass"></span><span class="m-fail"></span><span class="m-open"></span></div>
           </div>
-          <div class="findings" id="prop-findings"><p class="note">Load or paste trades in the check above to run the simulator.</p></div>
+          <div class="findings" id="prop-findings"><p class="note">Once trades are loaded in the check, your pass probability shows up here.</p></div>
         </div>
       </div>
     </div>
   </section>
 
-  <section class="section warm" id="timing" aria-labelledby="timing-title">
+  <section class="section" id="timing" aria-labelledby="timing-title">
     <div class="wrap">
       <div class="section-head">
-        <span class="eyebrow">Timing</span>
         <h2 id="timing-title">When does your strategy <em>actually work?</em></h2>
-        <div class="dots center" aria-hidden="true"></div>
-        <p>Splits the trades from the check above by hour of day or by weekday. Looking at many slices is itself a search, so each slice's chance of being real counts every slice you looked at.</p>
+        <p>Results by entry hour or weekday, each corrected for every slice examined.</p>
       </div>
       <div class="card">
         <div class="card-head">
@@ -732,9 +714,9 @@ pre { margin: 0; padding: 18px 20px; overflow-x: auto; border-radius: 14px; back
         </div>
         <div class="card-body">
           <p class="note" id="timing-clock"></p>
-          <div class="findings" id="timing-findings" aria-live="polite"><p class="note">Import a trade file with trade times in the check above to see this.</p></div>
+          <div class="findings" id="timing-findings" aria-live="polite"><p class="note">Add a trade file with times in the check above, and your best and worst hours show up here.</p></div>
           <div class="lab-table-wrap"><table class="stats lab-table" id="timing-table"></table></div>
-          <p class="note"><strong>Chance it's real</strong>: how sure you can be that the hour's result is a real pattern that would repeat, not a lucky or unlucky streak. For a winning hour it is about its profits; for a losing hour, about its losses. Only act on an hour at 95% or more. "Too few trades" means under 5, too few to judge.</p>
+          <p class="note"><strong>Probability it's real</strong>: that the result reflects a repeatable pattern, not random variation. 95% or more is strong evidence. "Too few trades" means under 5.</p>
         </div>
       </div>
     </div>
@@ -743,10 +725,8 @@ pre { margin: 0; padding: 18px 20px; overflow-x: auto; border-radius: 14px; back
   <section class="section" id="compare" aria-labelledby="compare-title">
     <div class="wrap">
       <div class="section-head">
-        <span class="eyebrow">Compare</span>
         <h2 id="compare-title">Which setup is <em>really better?</em></h2>
-        <div class="dots center" aria-hidden="true"></div>
-        <p>Pick two strategies you saved, or two groups from your trade file: long against short, or two contracts. See them side by side, and how likely it is that the better one is really better.</p>
+        <p>Two saved strategies, or two groups from your file, such as long against short.</p>
       </div>
       <div class="card">
         <div class="card-head">
@@ -757,9 +737,9 @@ pre { margin: 0; padding: 18px 20px; overflow-x: auto; border-radius: 14px; back
           </div>
         </div>
         <div class="card-body">
-          <div class="findings" id="compare-findings" aria-live="polite"><p class="note">Import a trade file in the check above to compare its strategies.</p></div>
+          <div class="findings" id="compare-findings" aria-live="polite"><p class="note">Add a trade file in the check above, and you can compare the strategies in it here.</p></div>
           <div class="lab-table-wrap"><table class="stats lab-table" id="compare-table"></table></div>
-          <p class="note">Each group needs at least 20 trades. Groups from the file follow the check's fee setting; a saved strategy keeps the fees and setups count it was saved with. Only compare trades that do not overlap: a strategy against part of itself is not a fair test. Comparing many pairs and keeping the most striking one is a search too: treat one surprising result with care.</p>
+          <p class="note">At least 20 trades a side, with no trades in common. Comparing many pairs is a search too, so weigh a single standout with care.</p>
         </div>
       </div>
       <div class="card saved-card">
@@ -769,27 +749,18 @@ pre { margin: 0; padding: 18px 20px; overflow-x: auto; border-radius: 14px; back
         </div>
         <div class="card-body">
           <ul class="saved-list" id="saved-list"></ul>
-          <p class="note" id="saved-empty">None yet. Load a strategy's trades in the check above, type a name under Save these trades as, and press Save. Save a few, then compare any two here.</p>
-          <p class="note">Saved strategies stay in this browser on this device. They are never uploaded, other visitors cannot see them, and clearing this site's data in your browser deletes them.</p>
+          <p class="note" id="saved-empty">Nothing saved yet. Save a strategy under The check, then compare any two here.</p>
+          <p class="note">Stored in this browser only. Clearing this site's data removes them.</p>
         </div>
       </div>
     </div>
   </section>
 
-  <section class="section navy" id="lab" aria-labelledby="lab-title">
+  <section class="section" id="lab" aria-labelledby="lab-title">
     <div class="wrap">
       <div class="section-head">
-        <svg class="grid-art" viewBox="0 0 520 90" aria-hidden="true">
-          <g fill="none" stroke="#6fe0c4" stroke-width="1" opacity="0.55">
-            <path d="M20 70 L140 20 L260 70 L140 120 Z M80 45 L200 95 M200 45 L80 95"/>
-            <path d="M260 70 L380 20 L500 70 L380 120 Z M320 45 L440 95 M440 45 L320 95"/>
-          </g>
-          <path d="M40 66 L110 52 L150 60 L210 40 L270 48 L330 26 L400 34 L480 18" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linejoin="round"/>
-        </svg>
-        <span class="eyebrow">Stop lab</span>
         <h2 id="lab-title">Would a different stop <em>have done better?</em></h2>
-        <div class="dots center light" aria-hidden="true"></div>
-        <p>Keeps every entry from your trade file and replays it on your own price bars with each stop size. Trying many stops is itself a search, so each one is counted, and a stop that only looks better by luck is reported as luck.</p>
+        <p>Replays your entries on your own price bars at every stop size, and counts each size as a trial.</p>
       </div>
 
       <div class="card lab-card">
@@ -797,20 +768,20 @@ pre { margin: 0; padding: 18px 20px; overflow-x: auto; border-radius: 14px; back
           <label class="drop" id="bars-drop">
             <input type="file" id="in-bars" accept=".csv,.txt,text/csv">
             <span class="drop-main">Drop a bar file (CSV)</span>
-            <span class="drop-sub">One-minute bars work best. Needs a time column and open, high, low, close, such as a Quantower history export.</span>
+            <span class="drop-sub">One-minute OHLC bars work best, such as a Quantower history export.</span>
           </label>
           <button type="button" class="linkbtn" id="load-bars">Load the example bars</button>
           <div class="file-line" id="bars-line" aria-live="polite"></div>
           <ol class="lab-steps">
-            <li>Import your trades in the check above.</li>
-            <li>Drop one-minute bars for the same contract and dates here.</li>
-            <li>Read the answer on the right. The lab sets everything else from your trades.</li>
+            <li>Add your trades in the check above.</li>
+            <li>Drop in one-minute bars for the same contract and dates.</li>
+            <li>Your answer appears here. Everything else is set from your trades.</li>
           </ol>
           <label class="field"><span>Contract</span><select id="lab-instrument"></select></label>
           <p class="error" id="lab-error" role="alert" hidden></p>
           <details class="lab-adjust">
             <summary>Adjust the test (optional)</summary>
-            <p class="note">These start from your own trades: stops around the one you use now, and your usual profit as the target. Change them only to test something specific.</p>
+            <p class="note">Set from your own trades. Change them only to test something specific.</p>
             <div class="row3">
               <label class="field"><span>Try stops from (ticks)</span><input type="number" id="lab-from" min="1" max="400" step="1" value="4" inputmode="numeric"></label>
               <label class="field"><span>up to</span><input type="number" id="lab-to" min="1" max="400" step="1" value="40" inputmode="numeric"></label>
@@ -822,24 +793,27 @@ pre { margin: 0; padding: 18px 20px; overflow-x: auto; border-radius: 14px; back
             </div>
             <label class="field"><span>Close any trade still open after (minutes)</span><input type="number" id="lab-hold" min="1" max="1440" step="1" value="240" inputmode="numeric"></label>
           </details>
-          <p class="note">Your bar file is read in your browser and never uploaded.</p>
+          <p class="note">Your bar file stays in your browser and is never uploaded.</p>
         </div>
         <div class="card-body lab-out">
-          <div id="lab-findings" class="findings" aria-live="polite"><p class="note">Load a trade file above and a bar file here to see how different stops would have done.</p></div>
+          <div id="lab-findings" class="findings" aria-live="polite"><p class="note">Add your trades above and a bar file here, and you'll see how different stops would have done.</p></div>
           <div class="lab-table-wrap"><table class="stats lab-table" id="lab-table"></table></div>
-          <p class="note">Assumes targets and stops fill at their exact price; a stop that price jumps past fills at that bar's open. When one bar reaches both, the stop counts. Real fills can be worse.</p>
+          <div class="trade-chart" id="lab-chart" hidden>
+            <div class="tc-head"><span id="lab-chart-title" aria-live="polite"></span><span class="tc-nav"><button type="button" class="pill line small" id="lab-chart-prev">Previous</button><button type="button" class="pill line small" id="lab-chart-next">Next</button></span></div>
+            <svg id="lab-chart-svg" viewBox="0 0 1000 400" role="img"></svg>
+            <div class="legend"><span><i class="key enter"></i>Entry</span><span><i class="key leave"></i>Exit</span><span><i class="swatch stopline"></i>Stop</span><span><i class="swatch targetline"></i>Target</span></div>
+          </div>
+          <p class="note">Exact fills, except a gapped stop fills at that bar's open. If one bar reaches both, the stop counts. No slippage.</p>
         </div>
       </div>
     </div>
   </section>
 
-  <section class="section warm" id="builder" aria-labelledby="builder-title">
+  <section class="section" id="builder" aria-labelledby="builder-title">
     <div class="wrap">
       <div class="section-head">
-        <span class="eyebrow">Strategy builder</span>
         <h2 id="builder-title">Describe a strategy. <em>Test it on your bars.</em></h2>
-        <div class="dots center" aria-hidden="true"></div>
-        <p>Write your rule the way you would say it. The page shows how it read your words, trades the rule on your own price bars in your browser, and counts every version you try, so tuning a rule until the past looks good cannot fool you.</p>
+        <p>Write a rule and run it on your own bars. Every version you test counts as a trial.</p>
       </div>
 
       <div class="card b-card">
@@ -861,7 +835,7 @@ pre { margin: 0; padding: 18px 20px; overflow-x: auto; border-radius: 14px; back
           <div class="b-controls">
             <label class="field"><span>Contract</span><select id="b-instrument"></select></label>
             <label class="field"><span>Fees per contract ($)</span><input type="number" id="b-fee" min="0" max="1000" step="0.01" value="4.12" inputmode="decimal"></label>
-            <button type="button" class="pill teal" id="b-run">Test strategy</button>
+            <button type="button" class="pill main" id="b-run">Test strategy</button>
           </div>
           <p class="error" id="b-error" role="alert" hidden></p>
         </div>
@@ -875,9 +849,14 @@ pre { margin: 0; padding: 18px 20px; overflow-x: auto; border-radius: 14px; back
           <ul class="read-chips" id="b-read"></ul>
           <div class="findings" id="b-findings"></div>
           <div class="headline kpis" id="b-kpis"></div>
-          <svg class="spark" id="b-spark" viewBox="0 0 600 120" preserveAspectRatio="none" role="img" aria-label="Running profit of the tested rule"></svg>
+          <svg class="spark" id="b-spark" viewBox="0 0 600 160" preserveAspectRatio="none" role="img" aria-label="Running profit of the tested rule"></svg>
+          <div class="trade-chart" id="b-chart" hidden>
+            <div class="tc-head"><span id="b-chart-title" aria-live="polite"></span><span class="tc-nav"><button type="button" class="pill line small" id="b-chart-prev">Previous</button><button type="button" class="pill line small" id="b-chart-next">Next</button></span></div>
+            <svg id="b-chart-svg" viewBox="0 0 1000 400" role="img"></svg>
+            <div class="legend"><span><i class="key enter"></i>Entry</span><span><i class="key leave"></i>Exit</span><span><i class="swatch stopline"></i>Stop</span><span><i class="swatch targetline"></i>Target</span></div>
+          </div>
           <div class="lab-table-wrap"><table class="stats lab-table" id="b-table"></table></div>
-          <div class="share-actions"><button type="button" class="pill teal small" id="b-open" hidden>Open these trades in the check</button></div>
+          <div class="share-actions"><button type="button" class="pill main small" id="b-open" hidden>Open these trades in the check</button></div>
           <details class="b-edit" id="b-edit">
             <summary>Edit the details</summary>
             <p class="sentence" id="b-sentence">
@@ -900,7 +879,7 @@ pre { margin: 0; padding: 18px 20px; overflow-x: auto; border-radius: 14px; back
             out by <input type="time" id="b-exit" step="60" value="11:29" aria-label="Exit time">,
             at most <input type="number" id="b-max" min="1" max="50" step="1" value="1" inputmode="numeric" aria-label="Trades a day"> a day.
             </p>
-            <button type="button" class="pill teal small" id="b-rerun">Test these details</button>
+            <button type="button" class="pill main small" id="b-rerun">Test these details</button>
           </details>
           </div>
         </div>
@@ -909,51 +888,55 @@ pre { margin: 0; padding: 18px 20px; overflow-x: auto; border-radius: 14px; back
           <div class="card-body">
             <div class="findings" id="b-pbo" aria-live="polite"></div>
             <div class="lab-table-wrap"><table class="stats lab-table" id="b-versions-table"></table></div>
-            <p class="note">Each version counts as a setup: testing many and keeping the best is held to a higher bar.</p>
+            <p class="note">Each version counts as a setup and raises the bar for the best one.</p>
           </div>
         </div>
       </div>
-      <p class="note b-rules-note">How it trades: a signal is a bar's close and the trade enters at the next bar's open; a set time enters at that bar's open. One contract per trade. When one bar reaches both the stop and the target, the stop counts; a stop that price jumps past fills at that bar's open. Monday's previous day is Friday: Sunday evening belongs to Monday. Times are on your bar file's clock. Anything you don't say is filled with a default and marked as assumed.</p>
+      <details class="b-rules-note more"><summary>Execution assumptions</summary>
+        <p>A signal is a bar's close; the trade enters at the next bar's open. A set time enters at that bar's open. One contract per trade.</p>
+        <p>If one bar reaches both the stop and the target, the stop counts. A gapped stop fills at that bar's open.</p>
+        <p>Sunday evening counts as Monday, so Monday's previous day is Friday. Times follow your bar file's clock. Anything you leave out gets a default, marked as assumed.</p>
+      </details>
     </div>
   </section>
 
   <section class="section" id="how" aria-labelledby="how-title">
     <div class="wrap">
       <div class="section-head">
-        <span class="eyebrow">How it works</span>
         <h2 id="how-title">The method, <em>worked on the example</em></h2>
-        <div class="dots center" aria-hidden="true"></div>
-        <p>Four steps, with the numbers the page gets for its made-up example file (its ORB strategy, <span data-how="setups">&ndash;</span> setups tried). They are worked out live by the same code that checks your trades.</p>
+        <p>The calculation, step by step, on the synthetic example (ORB, <span data-how="setups">&ndash;</span> setups tried).</p>
       </div>
       <ol class="steps" id="how-steps">
         <li>
-          <h3>Measure the edge per trade</h3>
-          <p>The example's <b data-how="n">&ndash;</b> trades average <b data-how="mean">&ndash;</b> after fees, and swing by <b data-how="sd">&ndash;</b> from trade to trade (one standard deviation). The edge per trade is the average over the swing: a Sharpe ratio of <b data-how="sharpe">&ndash;</b> per trade.</p>
+          <svg class="step-art" viewBox="0 0 72 44" aria-hidden="true"><path class="faint" d="M4 30H68"/><path class="ln" pathLength="1" d="M10 30V18M21 30V37M32 30V9M43 30V35M54 30V15M64 30V23"/><path class="mark" d="M4 24H68"/></svg>
+          <h3>How big is the edge per trade?</h3>
+          <p>The example's <b data-how="n">&ndash;</b> trades average <b data-how="mean">&ndash;</b> after fees, with a standard deviation of <b data-how="sd">&ndash;</b>. That is a Sharpe ratio of <b data-how="sharpe">&ndash;</b> per trade.</p>
         </li>
         <li>
-          <h3>Ask what luck alone would show</h3>
-          <p>Try <span data-how="setups">&ndash;</span> setups with no edge at all and keep the best, and the best still shows a Sharpe ratio of about <b data-how="sr0">&ndash;</b> per trade, by luck (Bailey and L&oacute;pez de Prado, 2014, equation 2). On these trades' swings that is <b data-how="luck">&ndash;</b> a trade.</p>
+          <svg class="step-art" viewBox="0 0 72 44" aria-hidden="true"><path class="faint" d="M6 25L20 22 34 27 50 23 67 26M6 25L20 29 34 31 50 36 67 37M6 25L20 27 34 22 50 29 67 31"/><path class="ln teal" pathLength="1" d="M6 25L20 20 34 18 50 11 67 6"/></svg>
+          <h3>What would no edge show?</h3>
+          <p>Try <span data-how="setups">&ndash;</span> setups with no edge and keep the best: its expected Sharpe ratio is <b data-how="sr0">&ndash;</b> per trade from selection alone (Bailey and L&oacute;pez de Prado, 2014, equation 2). Here that is <b data-how="luck">&ndash;</b> a trade.</p>
         </li>
         <li>
-          <h3>Compare, allowing for uncertainty</h3>
-          <p>The Deflated Sharpe Ratio is the chance the true edge beats that luck bar, given how many trades there are and how lopsided and fat-tailed the results are. For the example it is <b data-how="prob">&ndash;</b><span data-how="verdict"></span>.</p>
+          <svg class="step-art" viewBox="0 0 72 44" aria-hidden="true"><path class="faint" d="M4 38H68"/><path class="ln" pathLength="1" d="M4 38C17 38 17 10 27 10S37 38 50 38"/><path class="ln teal" pathLength="1" d="M22 38C35 38 35 10 45 10S55 38 68 38"/></svg>
+          <h3>How sure can you be?</h3>
+          <p>The Deflated Sharpe Ratio is the probability that the true edge beats that bar, given the number of trades, skew and fat tails. Here it is <b data-how="prob">&ndash;</b><span data-how="verdict"></span>.</p>
         </li>
         <li>
-          <h3>Say how much more proof is needed</h3>
-          <p>If future trades look like these, the chance would reach 95% at about <b data-how="need">&ndash;</b> trades. Fees are always subtracted first, and breakevens count as the small losses they are after commission.</p>
+          <svg class="step-art" viewBox="0 0 72 44" aria-hidden="true"><path class="mark" d="M4 10H68"/><path class="ln" pathLength="1" d="M4 38C20 37 28 14 64 10"/><circle class="end" cx="64" cy="10" r="3.5"/></svg>
+          <h3>How much more proof would it take?</h3>
+          <p>With trades like these, the probability reaches 95% at about <b data-how="need">&ndash;</b> trades. Fees are included, so a breakeven is a small loss.</p>
         </li>
       </ol>
-      <p class="note" style="max-width:820px;margin:32px auto 0;text-align:center">The method is the Probabilistic and Deflated Sharpe Ratio of Bailey and López de Prado (2012, 2014). It assumes the setups were independent and tested on a similar number of trades. Tested on simulated traders with no edge, it wrongly called an edge proven about 5% of the time for one setup, and about 1% or less for five or more.</p>
+      <p class="note" style="max-width:80ch;margin-top:24px">Bailey and López de Prado (2012, 2014). Assumes independent setups tested on a similar number of trades. On simulated traders with no edge, false positives were about 5% for one setup and about 1% or less for five or more.</p>
     </div>
   </section>
 
-  <section class="section warm" id="export" aria-labelledby="export-title">
+  <section class="section" id="export" aria-labelledby="export-title">
     <div class="wrap">
       <div class="section-head">
-        <span class="eyebrow">Export help</span>
         <h2 id="export-title">Getting your trades <em>out of your platform</em></h2>
-        <div class="dots center" aria-hidden="true"></div>
-        <p>Export the closed trades of one account, then pick one strategy in the check. Menus change between versions: if yours look different, look for Export on the trades or history view.</p>
+        <p>All you need is the closed trades from one account; you can pick the strategy once they're here. Menus move around between versions, so if yours look different, try Export on the trades or history view.</p>
       </div>
       <div class="faq">
         <details><summary>TradingView</summary><p>In the <strong>Strategy Tester</strong>, open <strong>List of trades</strong> and use the export button to download a CSV. Each trade has an entry and an exit row; the page counts each trade once, using its Net P&amp;L, which already includes the commission set in the strategy's properties.</p></details>
@@ -968,82 +951,64 @@ pre { margin: 0; padding: 18px 20px; overflow-x: auto; border-radius: 14px; back
   <section class="section" id="questions" aria-labelledby="questions-title">
     <div class="wrap">
       <div class="section-head">
-        <span class="eyebrow">Questions</span>
         <h2 id="questions-title">What the numbers <em>mean</em></h2>
-        <div class="dots center" aria-hidden="true"></div>
-        <p>Short answers to what traders ask most about this page.</p>
+        <p>Quick answers to what traders ask most.</p>
       </div>
       <div class="faq">
-        <details><summary>What does "chance the edge is real" mean?</summary><p>How sure you can be that your strategy makes money for a real reason, not because of a lucky streak. It looks at how many trades you have, how much your results swing from trade to trade, and how many setups you tried. At 95% or more, luck is a poor explanation for your results. Below 50%, your results are no better than the luckiest of your setups would typically show with no edge at all. It describes the past; it does not promise the future.</p></details>
-        <details><summary>What is a "setup", and why does the number matter?</summary><p>A setup is any strategy, indicator or set of rules you tested. Try ten ideas and keep the best, and the best one usually looks good even if none of them works: that is luck you selected for. So the check asks what the best of your setups would have shown with no edge at all, and holds your result to that bar. Count every version you tried and dropped. If this is the only idea you ever tested, enter 1.</p></details>
-        <details><summary>What is the dashed "luck alone" line?</summary><p>What the luckiest of your setups would typically have made by now if none of them had any edge. With one setup it sits at $0, because a strategy with no edge averages nothing. Each extra setup you tried raises it. Finishing above it is a good sign; the chance at the top says whether you are far enough above.</p></details>
+        <details><summary>What does "probability the edge is real" mean?</summary><p>It is the Deflated Sharpe Ratio: the probability that your true Sharpe ratio beats what the best of your setups would be expected to show with no edge at all. It accounts for how many trades you have, how much they swing, their skew and fat tails, and how many setups you tried. At 95% or more, chance is a poor explanation for your results. Below 50%, they are no better than the expected best of your setups with no edge. It describes the past; it can't promise the future.</p></details>
+        <details><summary>What is a "setup", and why does the number matter?</summary><p>A setup is any strategy, indicator or set of rules you tested. Try ten ideas and keep the best, and the best one usually looks good even if none of them works: that is selection bias. So the check asks what the best of your setups would have shown with no edge at all, and holds your result to that bar. Versions you tried and dropped count too. If this is the only idea you've ever tested, 1 is right.</p></details>
+        <details><summary>What is the dashed "no edge" line?</summary><p>What the best of your setups would be expected to have made by now if none of them had an edge. With one setup it sits at $0, because a strategy with no edge averages nothing. Each extra setup you tried raises it. Finishing above it is a good sign; the probability above says whether you are far enough ahead.</p></details>
         <details><summary>Why are breakevens counted apart, and why do they cost money?</summary><p>A trade that was flat before fees still paid commission, so after fees it is a small loss. The page counts these trades apart from real wins and losses, shows your win rate with and without them, and shows what they cost you in total.</p></details>
-        <details><summary>Which time zone are the hours in?</summary><p>Your file's, exactly as written in it; the page cannot know which zone that is. TradingView exports in the time zone set on your chart (the clock at its bottom right). Most other platforms use the time zone set in the platform or on your computer.</p></details>
+        <details><summary>Which time zone are the hours in?</summary><p>Your file's, exactly as written in it; the page can't tell which zone that is. TradingView exports in the time zone set on your chart (the clock at its bottom right). Most other platforms use the time zone set in the platform or on your computer.</p></details>
         <details><summary>Why didn't my TradingView trades line up with my bars?</summary><p>Usually the two files cover different dates: load bars for the same months as your trades. Continuous contracts such as NQ1! are also adjusted at each contract roll, so their prices sit a fixed number of points away from real prices, and trades may be stamped one chart bar early. The stop lab finds and corrects both, and tells you what it changed.</p></details>
-        <details><summary>Is my data uploaded anywhere?</summary><p>No. Your files are read in your browser, and the page is locked so it cannot send data to any other site. Saved strategies stay in your browser on that device, and a shared link holds only summary numbers, never your trades.</p></details>
+        <details><summary>Is my data uploaded anywhere?</summary><p>No. Your files are read in your browser, and the page is locked so it can't send data to any other site. Saved strategies stay in your browser on that device, and a shared link holds only summary numbers, never your trades.</p></details>
         <details><summary>Is this financial advice?</summary><p>No. It is statistics about past results. A real edge can stop working when the market changes, and fills in live trading can be worse than in a replay.</p></details>
       </div>
     </div>
   </section>
 
-  <section class="section navy" id="developers" aria-labelledby="dev-title">
+  <section class="section" id="developers" aria-labelledby="dev-title">
     <div class="wrap dev">
       <div>
-        <span class="eyebrow">For developers</span>
         <h2 id="dev-title">The same checks, <em>as a Python library</em></h2>
         <p>The Deflated Sharpe Ratio, the Probability of Backtest Overfitting and purged cross-validation for backtests. Every worked example in the source papers reproduces, and this page is tested against the library.</p>
         <div class="actions">
-          <a class="pill mint" href="https://github.com/TheMarketMakerHoldings/algobacktesting">View on GitHub</a>
-          <a class="pill on-navy" href="https://github.com/TheMarketMakerHoldings/algobacktesting/blob/main/docs/paper/verification-report.md">Verification report</a>
+          <a class="pill main" href="https://github.com/TheMarketMakerHoldings/algobacktesting">View on GitHub</a>
+          <a class="pill line" href="https://github.com/TheMarketMakerHoldings/algobacktesting/blob/main/docs/paper/verification-report.md">Verification report</a>
         </div>
       </div>
       <div>
         <pre><code>pip install algobacktesting</code></pre>
-        <p class="note" style="color:#c9cddc;margin-top:12px">Python 3.11 or later; NumPy installs with it. <a href="https://pypi.org/project/algobacktesting/" style="color:#6fe0c4">On PyPI</a>.</p>
+        <p class="note" style="margin-top:12px">Python 3.11 or later; NumPy installs with it. <a href="https://pypi.org/project/algobacktesting/">On PyPI</a>.</p>
       </div>
+    </div>
+  </section>
+
+  <section class="facts" aria-label="Why you can check this">
+    <div class="wrap">
+      <div class="fact"><b>True to the research</b><span>Every worked example in Bailey and López de Prado (2012, 2014) and Bailey et al. (2017) reproduces to the printed precision. <a href="https://github.com/TheMarketMakerHoldings/algobacktesting/blob/main/docs/paper/verification-report.md">Verification report</a></span></div>
+      <div class="fact"><b>Open source, tested</b><span>Anyone can read and reuse the code (MIT licence). Over 300 automated tests run on every change, and they check this page's math against the Python library. <a href="https://github.com/TheMarketMakerHoldings/algobacktesting">Code on GitHub</a></span></div>
+      <div class="fact"><b>Your trades stay yours</b><span>Your files are read on your own device, and the page's security policy stops it sending data to any other site. <a href="#questions">How privacy works</a></span></div>
+      <div class="fact"><b>Free to use</b><span>Built by Daniel Heidary as an open research project. No accounts, no ads, nothing for sale. It describes past results; it isn't advice.</span></div>
     </div>
   </section>
 </main>
 
 <footer class="footer">
   <div class="wrap">
-    <div class="cols">
-      <div class="about">
-        <a class="brand" href="#top" aria-label="algobacktesting home">
-          <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="none" stroke="#ffffff" stroke-width="1.5"/><path d="M8 21l5-5 4 3 7-8" fill="none" stroke="#6fe0c4" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          algobacktesting
-        </a>
-        <p>Statistical checks that tell a real trading edge apart from luck. Built and maintained by Daniel Heidary.</p>
-      </div>
-      <nav aria-labelledby="f-product"><h2 id="f-product">Product</h2><ul>
-        <li><a href="#check">The check</a></li>
-        <li><a href="#prop">Prop-firm challenge</a></li>
-        <li><a href="#timing">Timing</a></li>
-        <li><a href="#compare">Compare strategies</a></li>
-        <li><a href="#lab">Stop lab</a></li>
-        <li><a href="#builder">Strategy builder</a></li>
-        <li><a href="#how">How it works</a></li>
-        <li><a href="#export">Export help</a></li>
-        <li><a href="#questions">Questions</a></li>
-        <li><a href="#developers">Python library</a></li>
-      </ul></nav>
-      <nav aria-labelledby="f-research"><h2 id="f-research">Research</h2><ul>
-        <li><a href="https://github.com/TheMarketMakerHoldings/algobacktesting/blob/main/docs/paper/verification-report.md">Verification report</a></li>
-        <li><a href="https://github.com/TheMarketMakerHoldings/algobacktesting/tree/main/docs/explainers">Explainers</a></li>
-        <li><a href="https://github.com/TheMarketMakerHoldings/algobacktesting/blob/main/docs/api.md">API reference</a></li>
-      </ul></nav>
-      <nav aria-labelledby="f-project"><h2 id="f-project">Project</h2><ul>
-        <li><a href="https://github.com/TheMarketMakerHoldings/algobacktesting">Source code</a></li>
-        <li><a href="https://github.com/TheMarketMakerHoldings/algobacktesting/blob/main/CHANGELOG.md">Changelog</a></li>
-        <li><a href="https://github.com/TheMarketMakerHoldings/algobacktesting/blob/main/SECURITY.md">Security</a></li>
-      </ul></nav>
-    </div>
-    <div class="legal">
-      <span>MIT © 2026 Daniel Heidary · The Market Maker Holdings &amp; Co.</span>
-      <span>Statistics about past results. Not financial advice.</span>
-    </div>
+    <ul>
+      <li><a href="https://github.com/TheMarketMakerHoldings/algobacktesting">Source code</a></li>
+      <li><a href="https://github.com/TheMarketMakerHoldings/algobacktesting/blob/main/docs/paper/verification-report.md">Verification report</a></li>
+      <li><a href="https://github.com/TheMarketMakerHoldings/algobacktesting/tree/main/docs/explainers">Explainers</a></li>
+      <li><a href="https://github.com/TheMarketMakerHoldings/algobacktesting/blob/main/docs/api.md">API reference</a></li>
+      <li><a href="https://github.com/TheMarketMakerHoldings/algobacktesting/blob/main/CHANGELOG.md">Changelog</a></li>
+      <li><a href="https://github.com/TheMarketMakerHoldings/algobacktesting/blob/main/SECURITY.md">Security</a></li>
+    </ul>
+    <span>MIT © 2026 Daniel Heidary · The Market Maker Holdings &amp; Co. · Statistics about past results. Not financial advice.</span>
   </div>
 </footer>
+  </div>
+</div>
 
 <script type="text/plain" id="example-csv">
 Trade #,Strategy,Instrument,Side,Qty,Entry price,Exit price,Entry time,Exit time,P&L,Commission
@@ -2526,6 +2491,66 @@ function timeSlices(values, times, by, setups, minTrades) {
 }
 /* when:end */
 
+/* ohlc:start */
+// Running profit as open-high-low-close bars. Each bar covers the same number of trades (the last
+// may cover fewer), so there are at most `most` bars; it opens where the one before closed.
+function profitBars(values, most) {
+  var size = Math.max(1, Math.ceil(values.length / most)), out = [], at = 0;
+  for (var i = 0; i < values.length; i += size) {
+    var bar = { from: i + 1, to: Math.min(values.length, i + size), o: at, h: at, l: at, c: at };
+    for (var k = i; k < bar.to; k++) {
+      at += values[k];
+      if (at > bar.h) bar.h = at;
+      if (at < bar.l) bar.l = at;
+    }
+    bar.c = at;
+    out.push(bar);
+  }
+  return out;
+}
+// Price bars `from` to `to`, joined in equal groups so there are at most `most` of them.
+function joinBars(bars, from, to, most) {
+  var size = Math.max(1, Math.ceil((to - from + 1) / most)), out = [];
+  for (var i = from; i <= to; i += size) {
+    var last = Math.min(to, i + size - 1), bar = { from: i, to: last, o: bars[i].o, h: bars[i].h, l: bars[i].l, c: bars[last].c, clock: bars[i].clock };
+    for (var k = i + 1; k <= last; k++) {
+      if (bars[k].h > bar.h) bar.h = bars[k].h;
+      if (bars[k].l < bar.l) bar.l = bars[k].l;
+    }
+    out.push(bar);
+  }
+  return out;
+}
+// The last bar that starts at or before `t`, or -1.
+function lastBarAt(times, t) {
+  var lo = 0, hi = times.length - 1, ans = -1;
+  while (lo <= hi) {
+    var mid = (lo + hi) >> 1;
+    if (times[mid] <= t) { ans = mid; lo = mid + 1; } else hi = mid - 1;
+  }
+  return ans;
+}
+/* ohlc:end */
+
+/* montecarlo:start */
+// What traders with no edge would have made with trades that swing like these. Each strand draws
+// its trades at random, with replacement, from the trader's own results after their average is
+// taken off: so its average trade is zero, and its spread, lopsidedness and tails are the
+// trader's. `beaten` is how many strands finished below the trader's own result.
+function monteCarlo(values, strands, seed) {
+  var n = values.length, total = 0, paths = [], beaten = 0, i, k;
+  for (i = 0; i < n; i++) total += values[i];
+  var mean = total / n, rnd = seededRandom(seed);
+  for (k = 0; k < strands; k++) {
+    var path = [0], at = 0;
+    for (i = 0; i < n; i++) { at += values[Math.floor(rnd() * n)] - mean; path.push(at); }
+    paths.push(path);
+    if (at < total) beaten++;
+  }
+  return { paths: paths, total: total, beaten: beaten };
+}
+/* montecarlo:end */
+
 /* compare:start */
 // Comparing two groups of trades. Pure function, checked in tests/test_site_compare.py.
 
@@ -2753,35 +2778,39 @@ function pboCSCV(matrix, s) {
   if (t % s) return { error: "The rows must split into equal periods." };
   if (t / 2 < 2) return { error: "Each half needs at least 2 rows." };
   for (r = 0; r < t; r++) for (c = 0; c < n; c++) if (!isFinite(matrix[r][c])) return { error: "Every value must be a number." };
-  // Per-block sums of values centred on each column's mean: any union of blocks then gives an
-  // exact Sharpe ratio (mean over standard deviation, n - 1) without re-reading the rows.
+  // Each block's mean, and its squares about that mean: any union of blocks then gives its Sharpe
+  // ratio (mean over standard deviation, n - 1) without re-reading the rows. Squares about the
+  // joined mean are those inside the blocks plus those between the blocks' means; every term is
+  // positive, so nothing large cancels when one block holds a bad tick or a jump in level.
   // Each block's smallest and largest value say exactly which versions never change in a
   // union of blocks; rounding can leave those a tiny variance, hence a huge ratio.
-  var rows = t / s, shift = [], sums = [], squares = [], lows = [], highs = [];
-  for (c = 0; c < n; c++) { var m = 0; for (r = 0; r < t; r++) m += matrix[r][c]; shift.push(m / t); }
+  var rows = t / s, means = [], within = [], lows = [], highs = [];
   for (b = 0; b < s; b++) {
-    sums.push([]); squares.push([]); lows.push([]); highs.push([]);
+    means.push([]); within.push([]); lows.push([]); highs.push([]);
     for (c = 0; c < n; c++) {
-      var a = 0, q = 0, lo = Infinity, hi = -Infinity;
+      var a = 0, q = 0, lo = Infinity, hi = -Infinity, v;
       for (r = b * rows; r < (b + 1) * rows; r++) {
-        var v = matrix[r][c], d = v - shift[c];
-        a += d; q += d * d;
+        v = matrix[r][c];
+        a += v;
         if (v < lo) lo = v;
         if (v > hi) hi = v;
       }
-      sums[b].push(a); squares[b].push(q); lows[b].push(lo); highs[b].push(hi);
+      a /= rows;
+      for (r = b * rows; r < (b + 1) * rows; r++) { v = matrix[r][c] - a; q += v * v; }
+      means[b].push(a); within[b].push(q); lows[b].push(lo); highs[b].push(hi);
     }
   }
   function sharpe(chosen) {
     var count = rows * chosen.length, out = [];
     for (var col = 0; col < n; col++) {
-      var sa = 0, sq = 0, lo = Infinity, hi = -Infinity;
+      var mean = 0, sq = 0, lo = Infinity, hi = -Infinity;
+      chosen.forEach(function (blk) { mean += means[blk][col] / chosen.length; });
       chosen.forEach(function (blk) {
-        sa += sums[blk][col]; sq += squares[blk][col];
+        var gap = means[blk][col] - mean;
+        sq += within[blk][col] + rows * gap * gap;
         lo = Math.min(lo, lows[blk][col]); hi = Math.max(hi, highs[blk][col]);
       });
-      var mean = sa / count;
-      out.push(lo === hi ? NaN : (mean + shift[col]) / Math.sqrt((sq - count * mean * mean) / (count - 1)));
+      out.push(lo === hi ? NaN : mean / Math.sqrt(sq / (count - 1)));
     }
     return out;
   }
@@ -3231,6 +3260,13 @@ function describeRule(rule) {
     }
     show.textContent = shown(from);
     el._count = requestAnimationFrame(step);
+    // A browser may pause animation (a background tab, a preview): the true number still appears.
+    setTimeout(function () {
+      if (el.getAttribute("data-shown") !== text || !show.isConnected) return;
+      cancelAnimationFrame(el._count);
+      el._count = 0;
+      show.textContent = text;
+    }, span + 250);
   }
   // Restarts a one-off animation class on an element.
   function replay(el, cls) {
@@ -3294,7 +3330,7 @@ function describeRule(rule) {
   function readFile(file) {
     if (!file) return;
     if (file.size > 25 * 1024 * 1024) {
-      source = { name: file.name, error: "That file is over 25 MB. Export a shorter date range." };
+      source = { name: file.name, error: "That file is over 25 MB, which is more than the page can read. A shorter date range should fit." };
       update();
       return;
     }
@@ -3305,7 +3341,7 @@ function describeRule(rule) {
   }
 
   function importInput() {
-    if (!source) return { error: "Drop a CSV file, or load the example." };
+    if (!source) return { error: "Drop in a CSV file, or have a look at the example." };
     var t = source.table;
     if (!t) {
       // Nothing of an earlier file may stay on show next to the new one's error.
@@ -3316,7 +3352,7 @@ function describeRule(rule) {
       addOption($("sel-filter"), "", "All trades");
     }
     if (source.error) return { error: source.error };
-    if (!t) return { error: "No profit/loss column or buy and sell fills were found in " + source.name + ". Export your closed trades and try again." };
+    if (!t) return { error: "No profit/loss column or buy and sell fills were found in " + source.name + ". An export of your closed trades should work." };
     var f = $("sel-filter").value, bar = f.indexOf("|");
     var filter = f ? { col: +f.slice(0, bar), value: f.slice(bar + 1) } : null;
     var pick = $("sel-pnl").value, res = pick === "fifo"
@@ -3336,7 +3372,7 @@ function describeRule(rule) {
     if (!filter && t.cols.legs >= 0 && t.cols.filters.some(function (x) { return /signal/.test(t.cols.keys[x.col]); })) {
       notes.push("Each trade's entry signal is listed under Strategy / filter, to judge one setup alone.");
     } else if (!filter && t.cols.filters.some(function (x) { return /strategy|setup|entryname|signal/.test(t.cols.keys[x.col]); })) {
-      notes.push("This file has several strategies. Pick one under Strategy / filter to judge it alone.");
+      notes.push("This file has several strategies. You can judge one on its own under Strategy / filter.");
     }
     var fileLine = "<b>" + esc(source.name) + "</b><span>" + whole(t.rows.length) + " rows</span>";
     if (source.example) fileLine += "<span>synthetic example, not real trades</span>";
@@ -3356,8 +3392,8 @@ function describeRule(rule) {
     var parsed = parsePasted($("in-pasted").value), n = parsed.values.length;
     $("paste-note").textContent = n
       ? n + (n === 1 ? " trade read." : " trades read.") + (parsed.skipped ? " Skipped " + parsed.skipped + (parsed.skipped === 1 ? " entry that is not a number." : " entries that are not numbers.") : "")
-      : "Any unit works, as long as every trade uses the same one.";
-    if (n < 10) return { error: n ? "Paste at least 10 trades. You have " + n + "." : "Paste one result per line to see a verdict." };
+      : "Dollars, points or R all work, as long as every trade uses the same one.";
+    if (n < 10) return { error: n ? "Paste at least 10 trades. You have " + n + "." : "Paste one result per line, and your verdict appears." };
     var stats = statsFromTrades(parsed.values);
     if (!(stats.sd > 0)) return { error: "Every trade has the same result, so there is nothing to measure." };
     return { stats: stats, values: parsed.values, before: null, trades: n, unit: "", digits: Math.abs(stats.mean) >= 100 ? 0 : 2, label: "Pasted trades" };
@@ -3367,7 +3403,7 @@ function describeRule(rule) {
   var builtResult = null;
   function builtInput() {
     var b = builtResult;
-    if (!b) return { error: "Test a rule in the strategy builder first." };
+    if (!b) return { error: "Once you've tested a rule in the strategy builder, its trades show up here." };
     var stats = statsFromTrades(b.values);
     if (!(stats.sd > 0)) return { error: "Every trade has the same result, so there is nothing to measure." };
     return {
@@ -3416,6 +3452,8 @@ function describeRule(rule) {
       setState(verdict, "idle", "Waiting for trades");
       ["out-prob", "out-need"].forEach(function (id) { countTo($(id), "–"); });
       drawnKey = "";
+      refreshNow(null);
+      refreshStrands(null);
       ["out-prob-sub", "out-need-sub", "verdict-source"].forEach(function (id) { $(id).textContent = ""; });
       $("stats-body").innerHTML = "";
       svg.innerHTML = "";
@@ -3435,13 +3473,15 @@ function describeRule(rule) {
     verdictProb = prob;
     var luck = luckPerTrade(s.stats, s.trades, n);
     if (!(s.stats.mean > 0)) setState(verdict, "fail", "Losing money");
-    else if (prob >= 0.95) setState(verdict, "pass", "Hard to explain by luck");
+    else if (prob >= 0.95) setState(verdict, "pass", "Strong evidence of an edge");
     else if (prob >= 0.5) setState(verdict, "wait", "Promising, not proven");
-    else setState(verdict, "fail", "Could be luck");
+    else setState(verdict, "fail", "Consistent with chance");
     $("verdict-source").textContent = s.label + " · " + n + (n === 1 ? " setup" : " setups");
     countTo($("out-prob"), pct(prob), true);
     $("out-prob-sub").textContent = "after counting " + n + (n === 1 ? " setup" : " setups");
     countTo($("out-need"), isFinite(need) ? whole(need) : "never", true);
+    refreshNow(s, prob, need);
+    refreshStrands(s);
     $("out-need-sub").textContent = !isFinite(need) ? "the average trade is not positive"
       : s.trades >= need ? "you have " + whole(s.trades) + ": enough" : "you have " + whole(s.trades);
 
@@ -3475,7 +3515,7 @@ function describeRule(rule) {
       html += row("Trades", whole(s.trades));
       html += row("Average per trade", money(s.stats.mean, "R", 2, true), signClass(s.stats.mean));
     }
-    html += row("Luck alone would average", money(luck, s.unit, s.digits, true), "", "per trade, best of " + n + (n === 1 ? " setup" : " setups"));
+    html += row("Expected with no edge", money(luck, s.unit, s.digits, true), "", "per trade, best of " + n + (n === 1 ? " setup" : " setups"));
     $("stats-body").innerHTML = html;
     draw();
     refreshShare();
@@ -3501,7 +3541,7 @@ function describeRule(rule) {
 
   function frame() {
     var narrow = chartBox.clientWidth > 0 && chartBox.clientWidth < 560;
-    var W = narrow ? 400 : 1000, H = narrow ? 260 : 300;
+    var W = narrow ? 400 : 1000, H = narrow ? 300 : 400;
     svg.setAttribute("viewBox", "0 0 " + W + " " + H);
     return { W: W, H: H, l: narrow ? 50 : 64, r: 14, t: 14, b: 34 };
   }
@@ -3515,6 +3555,18 @@ function describeRule(rule) {
     drawIn = motionOK && key !== drawnKey;
     drawnKey = key;
     if (chartMode === "equity" && view.values) drawEquity(); else drawProof();
+  }
+
+  // OHLC bars as two paths, rising and falling: a line from low to high, a tick on the left for the
+  // open and one on the right for the close. `x` gives a bar's middle.
+  function ohlcMarks(list, x, y, half) {
+    var up = "", down = "";
+    list.forEach(function (b) {
+      var cx = x(b), d = "M" + cx.toFixed(1) + " " + y(b.h).toFixed(1) + "V" + y(b.l).toFixed(1) +
+        "M" + (cx - half).toFixed(1) + " " + y(b.o).toFixed(1) + "H" + cx.toFixed(1) + "M" + cx.toFixed(1) + " " + y(b.c).toFixed(1) + "H" + (cx + half).toFixed(1);
+      if (b.c >= b.o) up += d; else down += d;
+    });
+    return '<path class="bar up" d="' + up + '"/><path class="bar down" d="' + down + '"/>';
   }
 
   function drawEquity() {
@@ -3543,23 +3595,23 @@ function describeRule(rule) {
     for (t = 0; t <= n; t += xs) {
       parts.push('<text class="tick" text-anchor="' + (t === 0 ? "start" : "middle") + '" x="' + x(t).toFixed(1) + '" y="' + (f.H - 12) + '">' + whole(t) + "</text>");
     }
-    var dl = "", de = "";
+    var dl = "", list = profitBars(values, f.W < 600 ? 34 : 64);
     for (i = 2; i <= n; i++) dl += (dl ? "L" : "M") + x(i).toFixed(1) + " " + y(luck[i]).toFixed(1);
-    for (i = 0; i <= n; i++) de += (de ? "L" : "M") + x(i).toFixed(1) + " " + y(eq[i]).toFixed(1);
-    parts.push('<g' + (drawIn ? ' class="draw"' : "") + '><path class="luck" d="' + dl + '"/><path class="you" d="' + de + '"/></g>');
+    function mid(b) { return x((b.from - 1 + b.to) / 2); }
+    parts.push('<g' + (drawIn ? ' class="draw"' : "") + '><path class="luck" d="' + dl + '"/>' + ohlcMarks(list, mid, y, Math.min(7, PW / list.length * 0.36)) + "</g>");
     parts.push('<line class="cross" id="cross" y1="' + f.t + '" y2="' + (f.H - f.b) + '" visibility="hidden"/>');
-    parts.push('<circle class="dot' + (drawIn ? " late" : "") + '" cx="' + x(n).toFixed(1) + '" cy="' + y(eq[n]).toFixed(1) + '" r="5"/>');
     svg.innerHTML = parts.join("");
-    plot = { kind: "equity", x: x, y: y, f: f, n: n, eq: eq, luck: luck };
+    plot = { kind: "equity", x: x, y: y, f: f, n: n, eq: eq, luck: luck, list: list, mid: mid };
     var ahead = eq[n] > luck[n];
     $("chart-cap").textContent = v.setups === 1
-      ? "Your running profit (solid line) against what luck alone would have made (dashed). A strategy with no edge averages $0, so with 1 setup tried the dashed line sits on zero. Each extra setup you tried raises it, because the best of several lucky tries is usually ahead."
-      : "Your running profit (solid line) against luck alone (dashed): what the best of " + v.setups + " setups with no real edge would typically have made by now. Finishing above it is a good sign; the chance at the top says whether you are far enough above.";
-    $("legend").innerHTML = '<span><i class="swatch"></i>You: ' + money(eq[n], v.unit, v.digits, true) + "</span>" +
-      '<span><i class="swatch luck"></i>Luck alone: ' + money(luck[n], v.unit, v.digits, true) + "</span>" +
+      ? "Bars: your running profit. Dashed: expected with no edge, which is $0 for a single setup and rises with each one tried."
+      : "Bars: your running profit. Dashed: the expected best of " + v.setups + " setups with no edge.";
+    var per = list[0].to - list[0].from + 1;
+    $("legend").innerHTML = "<span>You: " + money(eq[n], v.unit, v.digits, true) + " · " + per + (per === 1 ? " trade" : " trades") + " a bar</span>" +
+      '<span><i class="swatch luck"></i>Expected with no edge: ' + money(luck[n], v.unit, v.digits, true) + "</span>" +
       '<span><i class="swatch zero"></i>Break-even</span>';
     svg.setAttribute("aria-label", "Equity curve over " + whole(n) + " trades. You finish at " + money(eq[n], v.unit, v.digits, true) +
-      ", " + (ahead ? "above" : "below") + " the luck-alone line at " + money(luck[n], v.unit, v.digits, true) + ".");
+      ", " + (ahead ? "above" : "below") + " the no-edge line at " + money(luck[n], v.unit, v.digits, true) + ".");
   }
 
   function drawProof() {
@@ -3597,22 +3649,23 @@ function describeRule(rule) {
     svg.innerHTML = parts.join("");
     plot = { kind: "proof", x: x, y: y, f: f };
     $("chart-cap").textContent = !(v.stats.mean > 0)
-      ? "If your next trades look like these, the chance never rises: the average trade is not positive, so no number of trades can prove an edge."
-      : p >= 0.95 ? "You are already past 95% at " + whole(v.trades) + " trades: hard to explain by luck. The line shows how sure the check would be with fewer or more trades like these."
+      ? "If your next trades look like these, the probability never rises: the average trade is not positive, so no number of trades can prove an edge."
+      : p >= 0.95 ? "You are already past 95% at " + whole(v.trades) + " trades: strong evidence of an edge. The line shows how sure the check would be with fewer or more trades like these."
       : "If your next trades look like your last " + whole(v.trades) + ", this is how sure the check would become. You are at " + pct(p) + " (the dot)." +
         (isFinite(need) ? " At about " + whole(need) + " trades it would cross 95%, proven: about " + whole(need - v.trades) + " more trades like these." : "");
-    $("legend").innerHTML = '<span><i class="swatch"></i>Chance the edge is real</span><span><i class="swatch luck"></i>95%: proven</span>';
-    svg.setAttribute("aria-label", "Chance the edge is real against trades logged. At " + whole(v.trades) + " trades it is " + pct(p) + ".");
+    $("legend").innerHTML = '<span><i class="swatch"></i>Probability the edge is real</span><span><i class="swatch luck"></i>95%: proven</span>';
+    svg.setAttribute("aria-label", "Probability the edge is real against trades logged. At " + whole(v.trades) + " trades it is " + pct(p) + ".");
   }
 
   function hover(ev) {
     if (!view || !plot) return;
     var box = svg.getBoundingClientRect(), f = plot.f, px = (ev.clientX - box.left) / box.width * f.W, cross = document.getElementById("cross"), cx, cy, text;
     if (plot.kind === "equity") {
-      var k = Math.round((px - f.l) / (f.W - f.l - f.r) * plot.n);
-      k = Math.max(1, Math.min(plot.n, k));
-      cx = plot.x(k); cy = plot.y(plot.eq[k]);
-      text = "Trade " + whole(k) + " · you " + money(plot.eq[k], view.unit, view.digits, true) + " · luck " + money(plot.luck[k], view.unit, view.digits, true);
+      var list = plot.list, q = Math.round((px - f.l) / (f.W - f.l - f.r) * plot.n + 0.5), at = 0;
+      while (at < list.length - 1 && list[at].to < q) at++;
+      var b = list[at], cash = function (val) { return money(val, view.unit, 0, true); };
+      cx = plot.mid(b); cy = plot.y(b.h);
+      text = (b.from === b.to ? "Trade " + whole(b.to) : "Trades " + whole(b.from) + " to " + whole(b.to)) + " · O " + cash(b.o) + " H " + cash(b.h) + " L " + cash(b.l) + " C " + cash(b.c);
     } else {
       var n = Math.round(Math.pow(10, 1 + (px - f.l) / (f.W - f.l - f.r) * 3));
       n = Math.max(10, Math.min(10000, n));
@@ -3634,7 +3687,7 @@ function describeRule(rule) {
 
   /* ---------- stop lab ---------- */
   var lab = null, labTargetEdited = false, labRangeEdited = false, labKey = "", labFromExample = false;
-  var LAB_EMPTY = '<p class="note">Load a trade file above and a bar file here to see how different stops would have done.</p>';
+  var LAB_EMPTY = '<p class="note">Add your trades above and a bar file here, and you\'ll see how different stops would have done.</p>';
 
   (function () {
     var sel = $("lab-instrument");
@@ -3659,7 +3712,6 @@ function describeRule(rule) {
   function barsChanged() {
     runLab();
     builderBars();
-    if (landing) jumpTo(landing); // the lab grew above the section the visitor opened
   }
   function loadBars(text, name, isExample) {
     var parsed = parseBars(text);
@@ -3677,7 +3729,7 @@ function describeRule(rule) {
 
   function readBarsFile(file) {
     if (!file) return;
-    if (file.size > 200 * 1024 * 1024) { lab = { name: file.name, error: "That bar file is over 200 MB. Export a shorter range." }; barsChanged(); return; }
+    if (file.size > 200 * 1024 * 1024) { lab = { name: file.name, error: "That bar file is over 200 MB, which is more than the page can read. A shorter range should fit." }; barsChanged(); return; }
     $("bars-line").textContent = $("b-bars-line").textContent = "Reading " + file.name + "…";
     var reader = new FileReader();
     reader.onload = function () { loadBars(String(reader.result), file.name, false); };
@@ -3709,6 +3761,7 @@ function describeRule(rule) {
       err.textContent = msg || "";
       err.hidden = !msg;
       table.innerHTML = "";
+      setTradeChart("lab", null);
       out.innerHTML = msg ? "" : LAB_EMPTY;
     }
     if (!lab) return stop("");
@@ -3730,7 +3783,7 @@ function describeRule(rule) {
     entries = own.entries;
     $("lab-instrument").options[0].textContent = found ? "From your files: " + found : "Not in your files: pick one";
     var root = choice !== "auto" ? choice : found, spec = INSTRUMENTS[root];
-    if (!spec) return stop("Which contract are these trades in? Pick it under Contract above (NQ or MNQ, ES or MES, and so on), so the lab knows the tick size and dollars per point.");
+    if (!spec) return stop("Which contract are these trades in? Once you pick it under Contract above (NQ or MNQ, ES or MES, and so on), the lab knows the tick size and dollars per point.");
     var aligned = alignEntries(entries, bars, p.barMs, spec.tick), m = aligned.matched.length;
     if (m < 10) {
       // Say why: most often the two files cover different dates.
@@ -3739,7 +3792,7 @@ function describeRule(rule) {
       var apart = clocks.length && (tLast < bars[0].clock || tFirst > bars[bars.length - 1].clock);
       return stop("Only " + m + " of " + entries.length + " trades line up with these bars. " + (apart
         ? "Your trades run from " + date(tFirst) + " to " + date(tLast) + ", but the bars cover " + date(bars[0].clock) + " to " + date(bars[bars.length - 1].clock) + ": load bars for the same dates."
-        : "Check that the bar file is the same contract and covers the same dates. The lab also looks for trades stamped a few minutes off and for continuous-contract prices shifted at each roll, and found neither here."));
+        : "Most often the bar file is a different contract or covers different dates. The lab also looked for trades stamped a few minutes off and for continuous-contract prices shifted at each roll, and found neither here."));
     }
 
     var ex = excursionSummary(aligned, bars, spec.tick);
@@ -3777,11 +3830,11 @@ function describeRule(rule) {
     var lines = [];
     // The answer first, in one sentence; the reasons follow.
     var same = now && best.ticks === now.ticks;
-    lines.push('<p class="lead">' + (!(best.mean > 0) ? "No stop size made these trades profitable in the replay, so changing the stop alone will not fix this strategy."
+    lines.push('<p class="lead">' + (!(best.mean > 0) ? "No stop size made these trades profitable in the replay, so a different stop on its own wouldn't turn this around."
       : best.chance >= 0.95
-      ? (same ? "Keep your stop: about " + best.ticks + " ticks did best, and that holds up." : "Consider a " + best.ticks + "-tick stop: it did best, and that holds up after counting every size tried.")
-      : best.chance >= 0.5 ? "Keep your stop for now: a " + best.ticks + "-tick stop did best, but that is not proven yet."
-      : "Keep your stop: no stop size did better than luck would explain.") + "</p>");
+      ? (same ? "Your stop of about " + best.ticks + " ticks did best, and that holds up." : "A " + best.ticks + "-tick stop did best, and that holds up after counting every size tried.")
+      : best.chance >= 0.5 ? "A " + best.ticks + "-tick stop did best, but that isn't proven yet."
+      : "No reason to change your stop: no size stands out from random variation.") + "</p>");
     function shiftText(min) {
       var a = Math.abs(min), h = Math.floor(a / 60), mm = a % 60;
       return (min > 0 ? "+" : "−") + (h ? h + " h" : "") + (h && mm ? " " : "") + (mm ? mm + " min" : "");
@@ -3810,13 +3863,13 @@ function describeRule(rule) {
     var verdict;
     if (best.chance >= 0.95) {
       verdict = "A <strong>" + best.ticks + "-tick</strong> stop did best (" + money(best.mean, unit, 2, true) + " per trade), and it holds up: " + aPct(best.chance) +
-        " chance the edge is real even after counting all " + stops.length + " stop sizes tried.";
+        " probability the edge is real even after counting all " + stops.length + " stop sizes tried.";
     } else if (best.chance >= 0.5) {
       verdict = "A <strong>" + best.ticks + "-tick</strong> stop did best (" + money(best.mean, unit, 2, true) + " per trade). After counting the " + stops.length +
         " stop sizes tried it is promising, not proven (" + pct(best.chance) + ").";
     } else {
-      verdict = "<strong>No stop size stands out from luck.</strong> The best, " + best.ticks + " ticks, made " + money(best.mean, unit, 2, true) +
-        " per trade, but after counting the " + stops.length + " sizes tried the chance of a real edge is only " + pct(best.chance) +
+      verdict = "<strong>No stop size stands out from random variation.</strong> The best, " + best.ticks + " ticks, made " + money(best.mean, unit, 2, true) +
+        " per trade, but after counting the " + stops.length + " sizes tried the probability of a real edge is only " + pct(best.chance) +
         ". Changing your stop because of this replay would be fitting it to noise.";
     }
     lines.push("<p>" + verdict + "</p>");
@@ -3825,11 +3878,11 @@ function describeRule(rule) {
       lines.push("<p>At about your current stop (" + now.ticks + " ticks) the replay made " + money(now.mean, unit, 2, true) + " per trade" + (own.left
         ? ". Your file's own average isn't shown beside it, because it also covers the trades left out.</p>"
         : "; your file shows " + money(view.stats.mean, view.unit, 2, true) +
-          ". If those differ a lot, open Adjust the test and set the target and stop-to-entry to match how you actually trade.</p>"));
+          ". If those differ a lot, Adjust the test lets you match the target and stop-to-entry to how you actually trade.</p>"));
     }
     out.innerHTML = lines.join("");
 
-    var html = "<thead><tr><th scope=\"col\">Stop</th><th scope=\"col\">Risk</th><th scope=\"col\">Win rate</th><th scope=\"col\">Avg / trade</th><th scope=\"col\">Net</th><th scope=\"col\">Max DD</th><th scope=\"col\">Chance it's real</th></tr></thead><tbody>";
+    var html = "<thead><tr><th scope=\"col\">Stop</th><th scope=\"col\">Risk</th><th scope=\"col\">Win rate</th><th scope=\"col\">Avg / trade</th><th scope=\"col\">Net</th><th scope=\"col\">Max DD</th><th scope=\"col\">Probability it's real</th></tr></thead><tbody>";
     rows.forEach(function (r) {
       var cls = (r === now ? "now " : "") + (r === best ? "best" : "");
       html += '<tr class="' + cls.trim() + '"><th scope="row">' + r.ticks + (r === now ? " · now" : "") + (r === best ? " · best" : "") + "</th>" +
@@ -3841,7 +3894,14 @@ function describeRule(rule) {
         "<td>" + (isFinite(r.chance) ? pct(r.chance) : "–") + "</td></tr>";
     });
     table.innerHTML = html + "</tbody>";
+    // Every trade from the file on its bars, with the stop it had at about the size used now.
+    setTradeChart("lab", aligned.matched.map(function (m) {
+      var tr = m.trade, gone = isFinite(m.exitTime) ? Math.max(m.index, lastBarAt(aligned.times, m.exitTime)) : m.index;
+      return { from: m.index, to: gone, side: tr.side, entry: tr.entryPrice, exit: tr.exitPrice, pnl: (tr.exitPrice - tr.entryPrice) * tr.side * (tr.point || spec.point) * tr.qty,
+        stop: now ? tr.entryPrice - tr.side * now.ticks * spec.tick : NaN, target: NaN };
+    }), bars, tickDecimals(spec.tick));
   }
+  function tickDecimals(tick) { return (String(tick).split(".")[1] || "").length; }
 
   /* ---------- strategy builder ---------- */
   var builderTried = {}, builderLast = null;
@@ -3935,7 +3995,7 @@ function describeRule(rule) {
   function askBuilder() {
     var text = $("b-text").value.trim(), err = $("b-error");
     if (!text) {
-      err.textContent = "Describe your strategy in the box first, or pick one of the examples under it.";
+      err.textContent = "Describe your strategy in the box, or try one of the examples under it.";
       err.hidden = false;
       return;
     }
@@ -3956,14 +4016,14 @@ function describeRule(rule) {
       err.hidden = false;
       builderLast = null;
     }
-    if (lab && lab.parsed && $("b-instrument").value === "auto" && !barsContract()) return fail("Which contract are these bars? Pick it under Contract, so ticks turn into dollars.");
-    if (!lab || !lab.parsed) return fail(lab && lab.error ? lab.error : "Load bars first: press Example bars or Your bar file in the box above.");
+    if (lab && lab.parsed && $("b-instrument").value === "auto" && !barsContract()) return fail("Which contract are these bars? Once you pick it under Contract, ticks can be turned into dollars.");
+    if (!lab || !lab.parsed) return fail(lab && lab.error ? lab.error : "This needs some price bars. You can use the example bars or your own bar file, in the box above.");
     var rule = builderRule(), problem = ruleProblem(rule);
     if (problem) return fail(problem);
     err.hidden = true;
     var bars = lab.parsed.bars, trades = buildTrades(bars, rule), n = trades.length, key = ruleKey(rule);
     builderTried[key] = true;
-    var res = { key: key, trades: trades, n: n, sentence: describeRule(rule), tried: Object.keys(builderTried).length, fee: rule.fee, days: sessionsOf(bars).length };
+    var res = { rule: rule, key: key, trades: trades, n: n, sentence: describeRule(rule), tried: Object.keys(builderTried).length, fee: rule.fee, days: sessionsOf(bars).length };
     if (n >= 2) {
       var values = trades.map(function (t) { return t.pnl; }), before = trades.map(function (t) { return t.before; });
       res.stats = statsFromTrades(values);
@@ -3980,6 +4040,7 @@ function describeRule(rule) {
     var findings = $("b-findings"), read = $("b-read"), kpis = $("b-kpis"), spark = $("b-spark"), table = $("b-table");
     $("b-reply").hidden = false;
     [findings, read, kpis, spark, table].forEach(function (el) { el.textContent = ""; });
+    setTradeChart("b", null);
     spark.style.display = "none";
     $("b-open").hidden = true;
     function para(text, strong, cls) {
@@ -3990,9 +4051,9 @@ function describeRule(rule) {
       findings.appendChild(p);
     }
     if (o.problems) {
-      $("b-rule").textContent = "I need a little more to test this.";
+      $("b-rule").textContent = "A little more detail would help.";
       o.problems.forEach(function (msg) { para(msg); });
-      para("Or pick one of the examples above and change it to your rule.", "", "note");
+      para("Starting from one of the examples above and changing it works well too.", "", "note");
       return;
     }
     var r = o.result;
@@ -4002,17 +4063,17 @@ function describeRule(rule) {
       o.reading.assumed.forEach(function (x) { read.appendChild(Object.assign(document.createElement("li"), { className: "assumed", textContent: x })); });
     }
     if (r.n < 10) {
-      para("This rule took " + r.n + (r.n === 1 ? " trade" : " trades") + " on " + whole(r.days) + " days of bars. At least 10 are needed to judge it: widen the rule or load more bars.");
+      para("This rule took " + r.n + (r.n === 1 ? " trade" : " trades") + " on " + whole(r.days) + " days of bars. It takes at least 10 to judge it, so a wider rule or more bars would help.");
     } else {
       var st = r.stats, sum = r.sum, counted = "after counting the " + r.tried + (r.tried === 1 ? " version" : " versions") + " you tested.";
       if (!(st.mean > 0)) para("After fees it averaged " + money(st.mean, "$", 2, true) + " a trade, so there is no edge to prove.", "It lost money.");
-      else if (r.chance >= 0.95) para(aPct(r.chance) + " chance the edge is real, " + counted, "Hard to explain by luck:");
-      else if (r.chance >= 0.5) para(aPct(r.chance) + " chance the edge is real, " + counted, "Promising, not proven:");
-      else para("only " + aPct(r.chance) + " chance the edge is real, " + counted, "Could easily be luck:");
+      else if (r.chance >= 0.95) para(aPct(r.chance) + " probability the edge is real, " + counted, "Strong evidence of an edge:");
+      else if (r.chance >= 0.5) para(aPct(r.chance) + " probability the edge is real, " + counted, "Promising, not proven:");
+      else para("only " + aPct(r.chance) + " probability the edge is real, " + counted, "Consistent with chance:");
       [["Trades", whole(r.n), "on " + whole(r.days) + " days"],
        ["Net after fees", money(sum.total, "$", 0, true), money(st.mean, "$", 2, true) + " a trade"],
        ["Win rate", Math.round(sum.wins / r.n * 100) + "%", sum.wins + " won · " + sum.losses + " lost · " + sum.breakevens + " even"],
-       ["Chance it's real", isFinite(r.chance) ? pct(r.chance) : "–", r.tried + (r.tried === 1 ? " version" : " versions") + " counted"]
+       ["Probability it's real", isFinite(r.chance) ? pct(r.chance) : "–", r.tried + (r.tried === 1 ? " version" : " versions") + " counted"]
       ].forEach(function (k) {
         var tile = document.createElement("div");
         tile.className = "kpi";
@@ -4022,7 +4083,7 @@ function describeRule(rule) {
         kpis.appendChild(tile);
       });
       drawSpark(spark, r.trades.map(function (t) { return t.pnl; }));
-      if (lab.example) para("These are the made-up example bars, a random walk: any edge here is luck by construction.", "", "note");
+      if (lab.example) para("These are the made-up example bars, a random walk: there is no edge in them by construction.", "", "note");
     }
     if (r.n) {
       var html = '<caption class="sub">' + (r.n > 10 ? "The last 10 of " + whole(r.n) + " trades" : "All " + r.n + " trades") + '</caption><thead><tr><th scope="col">Entry</th><th scope="col">Side</th><th scope="col">Price</th><th scope="col">Exit</th><th scope="col">Closed by</th><th scope="col">P&amp;L</th></tr></thead><tbody>';
@@ -4035,21 +4096,75 @@ function describeRule(rule) {
       table.innerHTML = html + "</tbody>";
     }
     $("b-open").hidden = r.n < 10;
+    var k = r.rule.tick;
+    setTradeChart("b", r.trades.map(function (t) {
+      return { from: t.entryIndex, to: t.exitIndex, side: t.side, entry: t.entryPrice, exit: t.exitPrice, pnl: t.pnl, how: { stop: "stopped", target: "target hit", time: "closed on time" }[t.exit],
+        stop: t.entryPrice - t.side * r.rule.stopTicks * k, target: r.rule.targetTicks > 0 ? t.entryPrice + t.side * r.rule.targetTicks * k : NaN };
+    }), lab.parsed.bars, tickDecimals(k));
   }
 
   // A small running-profit line for the reply card. Only numbers go into the markup.
   function drawSpark(svg, values) {
-    var eq = [0], i;
-    for (i = 0; i < values.length; i++) eq.push(eq[i] + values[i]);
-    var lo = Math.min.apply(null, eq), hi = Math.max.apply(null, eq);
+    var list = profitBars(values, 60), lo = 0, hi = 0;
+    list.forEach(function (b) { if (b.l < lo) lo = b.l; if (b.h > hi) hi = b.h; });
     if (hi === lo) hi = lo + 1;
-    function x(k) { return (k / (eq.length - 1) * 600).toFixed(1); }
-    function y(v) { return (6 + (hi - v) / (hi - lo) * 108).toFixed(1); }
-    var d = eq.map(function (v, k) { return (k ? "L" : "M") + x(k) + " " + y(v); }).join("");
-    svg.innerHTML = '<line class="zero" x1="0" x2="600" y1="' + y(0) + '" y2="' + y(0) + '"/>' +
-      "<g" + (motionOK ? ' class="draw"' : "") + '><path class="area" d="' + d + "L600 " + y(0) + "L0 " + y(0) + 'Z"/><path class="line" d="' + d + '"/></g>';
+    var n = values.length, total = list[list.length - 1].c;
+    function x(b) { return (b.from - 1 + b.to) / 2 / n * 600; }
+    function y(v) { return 8 + (hi - v) / (hi - lo) * 144; }
+    svg.innerHTML = '<line class="zero" x1="0" x2="600" y1="' + y(0).toFixed(1) + '" y2="' + y(0).toFixed(1) + '"/><g' + (motionOK ? ' class="draw"' : "") + ">" + ohlcMarks(list, x, y, Math.min(5, 600 / list.length * 0.36)) + "</g>";
     svg.style.display = "";
-    svg.setAttribute("aria-label", "Running profit of the tested rule, ending at " + money(eq[eq.length - 1], "$", 0, true) + ".");
+    svg.setAttribute("aria-label", "Running profit of the tested rule, ending at " + money(total, "$", 0, true) + ".");
+  }
+
+  /* ---------- price charts: each trade on its bars ---------- */
+  // Two of them, "b" in the builder and "lab" in the stop lab. A trade is the bars it opened and
+  // closed on, its side and prices, and the stop and target if it had them.
+  var tradeCharts = { b: null, lab: null };
+  function setTradeChart(id, trades, bars, decimals) {
+    tradeCharts[id] = trades && trades.length ? { trades: trades, bars: bars, at: trades.length - 1, decimals: decimals } : null;
+    $(id + "-chart").hidden = !tradeCharts[id];
+    if (tradeCharts[id]) showTrade(id, 0);
+  }
+  function showTrade(id, move) {
+    var t = tradeCharts[id];
+    if (!t) return;
+    t.at = Math.min(t.trades.length - 1, Math.max(0, t.at + move));
+    $(id + "-chart-prev").disabled = t.at === 0;
+    $(id + "-chart-next").disabled = t.at === t.trades.length - 1;
+    var tr = t.trades[t.at], bars = t.bars, svg = $(id + "-chart-svg"), wide = svg.parentNode.clientWidth, narrow = wide > 0 && wide < 560;
+    var W = narrow ? 420 : 1000, H = narrow ? 320 : 400, l = 10, r = narrow ? 62 : 78, top = 14, b = 30, PW = W - l - r, PH = H - top - b;
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    var list = joinBars(bars, Math.max(0, tr.from - 24), Math.min(bars.length - 1, tr.to + 12), narrow ? 48 : 104), lo = Infinity, hi = -Infinity;
+    list.forEach(function (c) { lo = Math.min(lo, c.l); hi = Math.max(hi, c.h); });
+    [tr.entry, tr.exit, tr.stop, tr.target].forEach(function (p) { if (isFinite(p)) { lo = Math.min(lo, p); hi = Math.max(hi, p); } });
+    var pad = (hi - lo || 1) * 0.07;
+    lo -= pad; hi += pad;
+    function px(k) { return l + (k + 0.5) / list.length * PW; }
+    function y(p) { return top + (hi - p) / (hi - lo) * PH; }
+    function price(p) { return num(p, t.decimals); }
+    // Where bar number `k` of the file sits: inside the joined bar that holds it.
+    function spot(k) { for (var q = 0; q < list.length; q++) if (k <= list[q].to) return px(q); return px(list.length - 1); }
+    var parts = [], step = niceStep(hi - lo, 5), p, q, xe = spot(tr.from), xx = spot(tr.to);
+    for (p = Math.ceil(lo / step) * step; p <= hi; p += step) {
+      parts.push('<line class="gridline" x1="' + l + '" x2="' + (W - r) + '" y1="' + y(p).toFixed(1) + '" y2="' + y(p).toFixed(1) + '"/><text class="tick" x="' + (W - r + 8) + '" y="' + (y(p) + 4).toFixed(1) + '">' + price(p) + "</text>");
+    }
+    var every = Math.max(1, Math.floor(list.length / (narrow ? 3 : 6)));
+    for (q = Math.floor(every / 2); q < list.length; q += every) parts.push('<text class="tick" text-anchor="middle" x="' + px(q).toFixed(1) + '" y="' + (H - 9) + '">' + clockText(minuteOfDay(list[q].clock)) + "</text>");
+    function level(value, cls) {
+      if (isFinite(value)) parts.push('<line class="level ' + cls + '" x1="' + xe.toFixed(1) + '" x2="' + Math.max(xx, xe + 40).toFixed(1) + '" y1="' + y(value).toFixed(1) + '" y2="' + y(value).toFixed(1) + '"/>');
+    }
+    level(tr.stop, "stop");
+    level(tr.target, "target");
+    parts.push(ohlcMarks(list, function (c) { return px(list.indexOf(c)); }, y, Math.min(8, PW / list.length * 0.36)));
+    if (isFinite(tr.exit)) parts.push('<line class="held" x1="' + xe.toFixed(1) + '" y1="' + y(tr.entry).toFixed(1) + '" x2="' + xx.toFixed(1) + '" y2="' + y(tr.exit).toFixed(1) + '"/>');
+    var dir = tr.side > 0 ? 1 : -1, ye = y(tr.entry);
+    parts.push('<path class="enter" d="M' + xe.toFixed(1) + " " + ye.toFixed(1) + "l-8 " + 15 * dir + 'h16z"/>');
+    if (isFinite(tr.exit)) parts.push('<rect class="leave" x="' + (xx - 6).toFixed(1) + '" y="' + (y(tr.exit) - 6).toFixed(1) + '" width="12" height="12"/>');
+    svg.innerHTML = parts.join("");
+    var result = isFinite(tr.pnl) ? " · " + money(tr.pnl, "$", 2, true) : "";
+    $(id + "-chart-title").textContent = "Trade " + whole(t.at + 1) + " of " + whole(t.trades.length) + " · " + date(bars[tr.from].clock) + " · " + (tr.side > 0 ? "Long" : "Short") + " " + price(tr.entry) +
+      (isFinite(tr.exit) ? " to " + price(tr.exit) : "") + (tr.how ? " · " + tr.how : "") + result;
+    svg.setAttribute("aria-label", $(id + "-chart-title").textContent + ". Price bars around the trade, with its entry and exit marked.");
   }
 
   // Every version tested on this visit, each judged against all of them.
@@ -4074,7 +4189,7 @@ function describeRule(rule) {
     if (!bars) return;
     var usable = builderVersions.filter(function (v) { return v.barsKey === key && v.n >= 10; });
     if (usable.length < 2) {
-      para("Test at least 2 versions on these bars, each taking 10 or more trades, to see how likely your best version is overfit.", "", "note");
+      para("Once you've tested 2 versions on these bars, with 10 or more trades each, you'll see how likely your best version is overfit.", "", "note");
       return;
     }
     var days = sessionsOf(bars).map(function (s) { return dayOf(bars[s.start].clock); }), s = pboPeriods(days.length);
@@ -4084,8 +4199,8 @@ function describeRule(rule) {
     var n = usable.length, luck = n % 2 ? (n + 1) / (2 * n) : 0.5;
     // Only clearly low numbers earn a good word: strategies with no edge give about the luck
     // figure, and on few versions or few days the number swings a lot around it.
-    var strong = res.pbo <= 0.1 ? "Your best version holds up:" : res.pbo <= 0.25 ? "Your best version partly holds up:" : "Picking the best version could easily be picking luck:";
-    para(pct(res.pbo) + " chance it is overfit.", strong, "lead");
+    var strong = res.pbo <= 0.1 ? "Your best version holds up:" : res.pbo <= 0.25 ? "Your best version partly holds up:" : "The best version may just be the best fit to noise:";
+    para(pct(res.pbo) + " probability it is overfit.", strong, "lead");
     para("Your " + n + " versions' daily results were split into " + s + " periods of " + whole(dm.matrix.length / s) + " days, and compared in all " +
       whole(res.nCombinations) + " ways of halving them. In " + pct(res.pbo) + " of those, the version that did best in one half did no better than the middle version in the other half. " +
       "Versions with no real difference would give about " + pct(luck) + ". In " + pct(res.probOosLoss) + ", the best version of one half lost money in the other.");
@@ -4105,7 +4220,7 @@ function describeRule(rule) {
     $("b-versions").hidden = builderVersions.length < 2;
     table.textContent = "";
     var head = document.createElement("thead"), hr = document.createElement("tr");
-    ["#", "Rule", "Trades", "Net", "Chance it's real"].forEach(function (h) { hr.appendChild(Object.assign(document.createElement("th"), { scope: "col", textContent: h })); });
+    ["#", "Rule", "Trades", "Net", "Probability it's real"].forEach(function (h) { hr.appendChild(Object.assign(document.createElement("th"), { scope: "col", textContent: h })); });
     head.appendChild(hr);
     table.appendChild(head);
     var body = document.createElement("tbody");
@@ -4208,7 +4323,7 @@ function describeRule(rule) {
     table.textContent = "";
     if ($("compare-a").options.length < 2) {
       para(saved.length || (view && view.values)
-        ? "To compare, save these trades under a name in the check above, then load another strategy's file."
+        ? "Want to compare? Save these trades under a name in the check above, then load another strategy's file."
         : "Load a strategy's trades in the check above and save them under a name, or import a file with several strategies.", "note");
       return;
     }
@@ -4217,9 +4332,9 @@ function describeRule(rule) {
     var picks = [comparePick(va), comparePick(vb)];
     if (!picks[0] || !picks[1]) { para("Pick two groups to compare.", "note"); return; }
     var kinds = picks.map(function (p) { return p.kind; }).sort().join(" ");
-    if (kinds === "cur group") { para("The trades in the check and a group from the same file overlap, so comparing them would not be fair. Pick two groups from the file, or compare against a saved strategy.", "note"); return; }
+    if (kinds === "cur group") { para("The trades in the check and a group from the same file overlap, so comparing them wouldn't be fair. Two groups from the file, or a saved strategy, would work.", "note"); return; }
     if (kinds === "group group" && picks[0].col !== picks[1].col) {
-      para("These groups come from different columns, so one trade can be in both (" + picks[0].name + " and " + picks[1].name + " at once). That would not be a fair test: pick two values from the same column.", "note");
+      para("These groups come from different columns, so one trade can be in both (" + picks[0].name + " and " + picks[1].name + " at once). Two values from the same column would make a fair test.", "note");
       return;
     }
     if (picks[0].unit && picks[1].unit && picks[0].unit !== picks[1].unit) { para("These two are in different units (" + picks[0].unit + " and " + picks[1].unit + "), so they cannot be compared.", "note"); return; }
@@ -4236,8 +4351,8 @@ function describeRule(rule) {
     if (names[0] === names[1]) names = picks.map(function (pick) { return pick.name + (pick.kind === "saved" ? " (saved)" : pick.kind === "cur" ? " (check)" : " (file)"); });
     var better = aWins ? names[0] : names[1], worse = aWins ? names[1] : names[0];
     para(better + " averaged " + money(Math.abs(c.diff), u, 2) + " more per trade than " + worse + ".", "lead");
-    para("The chance " + better + " is really the better one, not just luckier in this sample, is " + pct(p) + ". " +
-      (p >= 0.95 ? "That difference holds up." : p >= 0.8 ? "It leans that way, but is not proven." : "That could easily be luck: more trades are needed to tell them apart."));
+    para("The probability " + better + " is really the better one, rather than ahead in this sample only, is " + pct(p) + ". " +
+      (p >= 0.95 ? "That difference holds up." : p >= 0.8 ? "It leans that way, but is not proven." : "That is within normal variation. More trades would help tell them apart."));
     var head = document.createElement("thead"), hr = document.createElement("tr");
     ["", names[0], names[1]].forEach(function (h) { hr.appendChild(Object.assign(document.createElement("th"), { scope: "col", textContent: h })); });
     head.appendChild(hr);
@@ -4249,7 +4364,7 @@ function describeRule(rule) {
      ["Net result", function (i) { return money(i.total, u, 0, true); }, function (i) { return signClass(i.total); }],
      ["Max drawdown", function (i) { return money(-i.dd, u, 0); }, function () { return "neg"; }],
      ["Setups counted", function (i) { return whole(i.setups); }, null],
-     ["Chance its edge is real", function (i) { return isFinite(i.chance) ? pct(i.chance) : "\u2013"; }, null]
+     ["Probability its edge is real", function (i) { return isFinite(i.chance) ? pct(i.chance) : "\u2013"; }, null]
     ].forEach(function (row) {
       var tr = document.createElement("tr");
       tr.appendChild(Object.assign(document.createElement("th"), { scope: "row", textContent: row[0] }));
@@ -4301,7 +4416,7 @@ function describeRule(rule) {
   }
   function saveNow() {
     var note = $("save-note");
-    if (!view || !view.values) { note.textContent = "Load at least 10 trades first. A quick check has no trades to save."; return; }
+    if (!view || !view.values) { note.textContent = "Saving needs at least 10 trades. A quick check has none to save."; return; }
     var made = makeSaved($("save-name").value, view.values, view.unit, setups(), Date.now());
     if (made.error) { note.textContent = made.error; $("save-name").focus(); return; }
     loadSaved(); // another tab may have changed the list
@@ -4312,7 +4427,7 @@ function describeRule(rule) {
     if (!storeWrite(added.list)) { note.textContent = "Your browser did not allow saving here (a private window, or site storage turned off or full). Nothing was saved."; return; }
     saved = added.list;
     $("save-name").value = "";
-    note.textContent = (added.replaced ? "Replaced " : "Saved ") + "“" + made.item.name + "”: " + whole(made.item.values.length) + " trades, " + setups() + (setups() === 1 ? " setup" : " setups") + ". Compare it in the Compare section.";
+    note.textContent = (added.replaced ? "Replaced " : "Saved ") + "“" + made.item.name + "”: " + whole(made.item.values.length) + " trades, " + setups() + (setups() === 1 ? " setup" : " setups") + ". You can compare it under Compare.";
     savedChanged();
   }
   function deleteSaved(id) {
@@ -4350,7 +4465,7 @@ function describeRule(rule) {
     var times = view && view.values ? (byEntry ? view.entryTimes : view.times) : null;
     if (!finite(times)) {
       $("timing-clock").textContent = "";
-      para("Import a trade file with trade times in the check above to see this. Pasted results and the quick check have no times.", "note");
+      para("Add a trade file with times in the check above, and your best and worst hours show up here. Pasted results and the quick check have no times.", "note");
       return;
     }
     $("timing-clock").textContent = (byEntry ? "Trades are grouped by the time they were entered. " : "Trades are grouped by the time in your file (for most platforms, when the trade closed). ") +
@@ -4369,17 +4484,17 @@ function describeRule(rule) {
       var best = scored.reduce(function (a, b) { return b.mean > a.mean ? b : a; });
       var worst = scored.reduce(function (a, b) { return b.mean < a.mean ? b : a; });
       para("Best " + one + ": " + sliceLabel(best.key) + ", " + money(best.mean, u, d, true) + " a trade over " + whole(best.n) + " trades.", "lead");
-      para("Some " + noun + " look great or terrible by luck alone, more so with few trades. Counting all " + rep.slices + " " + noun + " with 5 or more trades" +
-        (n > 1 ? " and your " + n + " setups" : "") + ", the chance " + sliceLabel(best.key) + "'s profits are a real edge and not luck is " + pct(best.chance) + ". " +
-        (best.chance >= 0.95 ? "That holds up." : best.chance >= 0.5 ? "Promising, not proven: keep trading the other " + noun + " too and check again later." : "That could easily be luck: don't trade only then because of this."));
+      para("Some " + noun + " look great or terrible through random variation alone, more so with few trades. Counting " + (rep.slices === 1 ? "the 1 " + one : "all " + rep.slices + " " + noun) + " with 5 or more trades" +
+        (n > 1 ? " and your " + n + " setups" : "") + ", the probability " + sliceLabel(best.key) + "'s profits reflect a real edge is " + pct(best.chance) + ". " +
+        (best.chance >= 0.95 ? "That holds up." : best.chance >= 0.5 ? "Promising, not proven. The other " + noun + " are worth keeping in the picture until there's more to go on." : "That is within normal variation, so on its own it isn't a reason to trade only then."));
       if (worst !== best && worst.mean < 0) {
-        para("Worst " + one + ": " + sliceLabel(worst.key) + ", " + money(worst.mean, u, d, true) + " a trade over " + whole(worst.n) + " trades. The chance those losses are a real pattern is " +
-          pct(worst.lossChance) + (worst.lossChance >= 0.95 ? ": worth avoiding." : ". Below 95%, stopping trading then may only cut noise, and a lucky good hour may follow."));
+        para("Worst " + one + ": " + sliceLabel(worst.key) + ", " + money(worst.mean, u, d, true) + " a trade over " + whole(worst.n) + " trades. The probability those losses are a real pattern is " +
+          pct(worst.lossChance) + (worst.lossChance >= 0.95 ? ": that looks like a real weak spot." : ". Below 95%, it could just be a bad run, and a good one may follow."));
       }
     }
     var maxAbs = rep.rows.reduce(function (m, r) { return Math.max(m, Math.abs(r.mean)); }, 0) || 1;
     var head = document.createElement("thead"), hr = document.createElement("tr");
-    [timingBy === "hour" ? "Hour" : "Day", "Trades", "Win rate", "Avg / trade", "Net", "Chance it's real"].forEach(function (h) {
+    [timingBy === "hour" ? "Hour" : "Day", "Trades", "Win rate", "Avg / trade", "Net", "Probability it's real"].forEach(function (h) {
       hr.appendChild(Object.assign(document.createElement("th"), { scope: "col", textContent: h }));
     });
     head.appendChild(hr);
@@ -4420,7 +4535,7 @@ function describeRule(rule) {
       out.textContent = "";
       out.appendChild(Object.assign(document.createElement("p"), { className: "note", textContent: msg }));
     }
-    if (!view || !view.values) return idle("Load or paste trades in the check above to run the simulator. The quick check has no trade list to replay.");
+    if (!view || !view.values) return idle("Once trades are loaded in the check, your pass probability shows up here. (The quick check has no trade list to replay.)");
     var rules = {
       target: propNumber("prop-target", 0.01, 3000), maxLoss: propNumber("prop-maxloss", 0.01, 2000),
       drawdown: $("prop-drawdown").value, dailyLoss: propNumber("prop-daily", 0, 0),
@@ -4454,8 +4569,8 @@ function describeRule(rule) {
       (real.open > 0 ? ", and " + pct(real.open) + " were still going when the days ran out." : "."), "lead");
     line("With your edge set to zero (the same swings, average result 0), " + pct(none.pass) + " would pass. " +
       (real.pass - none.pass > 0.05 ? "The gap is what your edge adds, if it is real."
-        : "Your results add little over pure luck here."));
-    if (verdictProb < 0.5) line("The check above says your edge could be luck (" + pct(verdictProb) + "). If it is, expect the zero-edge figure, not the first one.");
+        : "Your results add little over the zero-edge case here."));
+    if (verdictProb < 0.5) line("The check says your results are consistent with chance (" + pct(verdictProb) + "). If it is, expect the zero-edge figure, not the first one.");
     line("Assumes future trades look like these, in any order, one evaluation at a time. Each trade is drawn at random from your list, so a streak you never had can happen here.", "note");
   }
 
@@ -4468,50 +4583,139 @@ function describeRule(rule) {
     });
     $("pane-shared").hidden = next !== "shared"; // reached only from a shared link
     $("pane-built").hidden = next !== "built"; // reached only from the strategy builder
-    $("check-intro").textContent = next === "shared" ? "Someone shared this result with you. Check your own trades the same way, free."
-      : next === "built" ? "These trades come from the rule you wrote in the strategy builder."
-      : "The page opens on a made-up example. Drop your own export to replace it.";
+    $("check-intro").textContent = next === "shared" ? "Someone shared this result with you. You can check your own trades the same way, free."
+      : next === "built" ? "These are the trades from the rule you wrote in the strategy builder."
+      : "Synthetic example loaded. Drop in your own trades to replace it.";
     if (next !== "quick" && next !== "shared" && chartMode === "proof" && !$("chart-proof").dataset.chosen) setChart("equity", true);
     update();
   }
 
-  /* ---------- the hero's sample result ---------- */
+  /* ---------- how it works, on the example ---------- */
   // Worked out once, from the example file, by the same code that checks a trader's file; it
   // never shows the trader's own trades.
-  function heroSample() {
+  function exampleSteps() {
     var v = view;
     if (!v || !v.values) return;
-    var prob = edgeProbability(v.stats, v.trades, v.setups), sum = tradeSummary(v.values, v.before), state = $("hs-verdict");
-    setState(state, !(v.stats.mean > 0) ? "fail" : prob >= 0.95 ? "pass" : prob >= 0.5 ? "wait" : "fail",
-      !(v.stats.mean > 0) ? "Losing money" : prob >= 0.95 ? "Hard to explain by luck" : prob >= 0.5 ? "Promising, not proven" : "Could be luck");
-    // The numbers count up while the line draws, so they finish together.
-    countTo($("hs-prob"), pct(prob), false, 1100);
-    countTo($("hs-trades"), whole(v.trades), false, 1100);
-    countTo($("hs-net"), money(sum.total, v.unit, 0, true), false, 1100);
-    var n = v.values.length, eq = [0], luck = [0, 0], i;
-    for (i = 0; i < n; i++) eq.push(eq[i] + v.values[i]);
-    for (i = 2; i <= n; i++) luck.push(i * luckPerTrade(v.stats, i, v.setups));
-    var lo = Math.min(0, Math.min.apply(null, eq), Math.min.apply(null, luck)), hi = Math.max(Math.max.apply(null, eq), Math.max.apply(null, luck));
-    if (hi === lo) hi = lo + 1;
-    function x(k) { return (k / n * 400).toFixed(1); }
-    function y(val) { return (8 + (hi - val) / (hi - lo) * 114).toFixed(1); }
-    function path(list, from) { var d = ""; for (var k = from; k <= n; k++) d += (d ? "L" : "M") + x(k) + " " + y(list[k]); return d; }
-    $("hs-chart").innerHTML = '<line class="zero" x1="0" x2="400" y1="' + y(0) + '" y2="' + y(0) + '"/><g' + (motionOK ? ' class="draw"' : "") + '><path class="luck" d="' +
-      path(luck, 2) + '"/><path class="you" d="' + path(eq, 0) + '"/></g>';
-    // A dot where the running profit ends, placed over the chart (the chart stretches to fit,
-    // which would turn a dot drawn inside it into an oval).
-    var live = $("hs-live");
-    live.style.left = "100%";
-    live.style.top = (y(eq[n]) / 130 * 100).toFixed(2) + "%";
-    live.hidden = false;
-    // The same example, step by step, for "How it works".
-    var need = Math.ceil(tradesNeeded(v.stats, v.setups, 0.95)), fill = {
+    var prob = edgeProbability(v.stats, v.trades, v.setups), need = Math.ceil(tradesNeeded(v.stats, v.setups, 0.95)), fill = {
       n: whole(v.trades), mean: money(v.stats.mean, v.unit, 2, true), sd: money(v.stats.sd, v.unit, 2), sharpe: v.stats.sharpe.toFixed(3),
       sr0: expectedMaxSharpe(v.setups, 1 / (v.trades - 1)).toFixed(3), luck: money(luckPerTrade(v.stats, v.trades, v.setups), v.unit, 2, true),
       prob: pct(prob), setups: String(v.setups), need: isFinite(need) ? whole(need) : "never",
-      verdict: !(v.stats.mean > 0) ? ": the strategy loses money" : prob >= 0.95 ? ": hard to explain by luck" : prob >= 0.5 ? ": promising, not proven" : ": the result could be luck"
+      verdict: !(v.stats.mean > 0) ? ": the strategy loses money" : prob >= 0.95 ? ": strong evidence of an edge" : prob >= 0.5 ? ": promising, not proven" : ": the result is consistent with chance"
     };
     Array.prototype.forEach.call(document.querySelectorAll("[data-how]"), function (el) { el.textContent = fill[el.getAttribute("data-how")]; });
+  }
+
+  /* ---------- one tool at a time ---------- */
+  var barsAsked = false;
+  var VIEWS = Array.prototype.map.call(document.querySelectorAll('.rail li a[href^="#"]'), function (a) { return a.getAttribute("href").slice(1); });
+  // Shows one tool and marks it in the menu. `focus` moves keyboard and screen-reader users to
+  // its heading, which a link to a section would have done by itself.
+  function showView(id, focus) {
+    document.body.setAttribute("data-view", id);
+    Array.prototype.forEach.call(document.querySelectorAll("main > section"), function (el) {
+      el.classList.toggle("on", el.id === id || (id === "check" && el.classList.contains("facts")));
+    });
+    Array.prototype.forEach.call(document.querySelectorAll(".rail li a"), function (a) {
+      if (a.getAttribute("href") === "#" + id) { a.setAttribute("aria-current", "page"); if (a.scrollIntoView && window.innerWidth <= 860) a.scrollIntoView({ block: "nearest", inline: "center" }); }
+      else a.removeAttribute("aria-current");
+    });
+    window.scrollTo(0, 0);
+    if (focus) {
+      var head = document.querySelector("#" + id + " h1, #" + id + " .section-head h2, #" + id + " h2");
+      if (head) { head.setAttribute("tabindex", "-1"); head.focus({ preventScroll: true }); }
+    }
+    draw(); // a chart drawn while hidden has no width to fit
+    if (id === "check") finishStrands();
+    if (id === "builder") showTrade("b", 0);
+    if (id === "lab") showTrade("lab", 0);
+    // The example bars (about 1 MB) load only when a tool that uses bars is opened.
+    if ((id === "lab" || id === "builder") && !lab && !barsAsked && source && source.example) { barsAsked = true; loadExampleBars(); }
+  }
+  // The tool an address asks for, or "" when it asks for none (a shared result, or just "#top").
+  function viewFromHash() {
+    var id = location.hash.slice(1);
+    return VIEWS.indexOf(id) >= 0 ? id : id === "" ? "check" : "";
+  }
+  // The bar across the top: which trades are loaded and what the check says about them.
+  function refreshNow(s, prob, need) {
+    var v = $("now-verdict");
+    $("now-file").textContent = s ? s.label : "No trades yet";
+    $("now-trades").textContent = s ? whole(s.trades) + " trades · " + whole(s.setups) + (s.setups === 1 ? " setup counted" : " setups counted") : "Add them in the check";
+    $("now-prob").textContent = s ? pct(prob) : "–";
+    $("now-net").textContent = s ? money(s.stats.mean * s.trades, s.unit, s.unit === "R" ? 1 : 0, true) : "–";
+    $("now-need").textContent = !s ? "–" : isFinite(need) ? whole(need) : "never";
+    v.textContent = $("out-verdict").textContent;
+    v.className = "verdict " + (/\b(pass|wait|fail)\b/.exec($("out-verdict").className) || [""])[0];
+  }
+
+  /* ---------- the main image: a Monte Carlo of traders with no edge ---------- */
+  var STRANDS = 200, mc = null, mcKey = "", mcSeed = 20261130, mcFrame = 0, mcTimer = 0;
+  // Every strand has its own color: turning the wheel by the golden angle keeps neighbors apart.
+  function strandColor(r) { return "hsla(" + (r * 137.508 % 360).toFixed(1) + ",92%,62%,0.8)"; }
+  // Rebuilt when the trades change or the visitor runs it again; otherwise the picture stays.
+  function refreshStrands(v) {
+    var box = $("mc-box");
+    if (!v || !v.values) { box.hidden = true; $("mc-say").textContent = ""; $("mc-again").hidden = true; mcKey = ""; mc = null; cancelAnimationFrame(mcFrame); return; }
+    box.hidden = false;
+    $("mc-again").hidden = false;
+    var n = v.values.length, key = mcSeed + "|" + v.label + "|" + n + "|" + v.stats.mean + "|" + v.stats.sd, fresh = key !== mcKey;
+    if (fresh) {
+      mcKey = key;
+      mc = monteCarlo(v.values, STRANDS, mcSeed);
+      var lo = 0, hi = 0;
+      mc.paths.forEach(function (p) { p.forEach(function (x) { if (x < lo) lo = x; if (x > hi) hi = x; }); });
+      mc.lo = lo; mc.hi = hi; mc.n = n; mc.color = mc.paths.map(function (p, r) { return strandColor(r); });
+    }
+    var mine = v.label === "Example file" ? "the example's " : "your ", place = mc.beaten === STRANDS ? "all" : mc.beaten === 0 ? "none" : Math.min(99, Math.max(1, Math.round(mc.beaten / STRANDS * 100))) + "%";
+    $("mc-say").textContent = STRANDS + " no-edge simulations of " + mine + whole(n) + " trades. " + money(mc.total, v.unit, 0, true) + " finished above " + place + " of them.";
+    playStrands(fresh && motionOK);
+  }
+  function mcScale() {
+    var c = $("mc"), w = c.clientWidth, h = c.clientHeight, dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (!w || !h) return null;
+    if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
+    var g = c.getContext("2d"), pad = 12;
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { g: g, w: w, h: h, x: function (k) { return k / mc.n * w; }, y: function (val) { return pad + (mc.hi - val) / (mc.hi - mc.lo) * (h - 2 * pad); } };
+  }
+  // Draws trades `from` to `to` of every strand, thinned so long histories stay quick.
+  function strandsBetween(m, from, to) {
+    var skip = Math.max(1, Math.floor(mc.n / 300)), g = m.g;
+    g.lineWidth = 1.25;
+    g.lineJoin = "round";
+    mc.paths.forEach(function (p, r) {
+      g.strokeStyle = mc.color[r];
+      g.beginPath();
+      g.moveTo(m.x(from), m.y(p[from]));
+      for (var k = from + skip; k < to; k += skip) g.lineTo(m.x(k), m.y(p[k]));
+      g.lineTo(m.x(to), m.y(p[to]));
+      g.stroke();
+    });
+  }
+  function finishStrands() {
+    var m = mc && mcScale();
+    cancelAnimationFrame(mcFrame);
+    clearTimeout(mcTimer);
+    if (!m) return;
+    m.g.clearRect(0, 0, m.w, m.h);
+    strandsBetween(m, 0, mc.n);
+  }
+  function playStrands(animate) {
+    cancelAnimationFrame(mcFrame);
+    clearTimeout(mcTimer);
+    if (!animate) { finishStrands(); return; }
+    var m = mcScale(), start = 0, at = 0, span = 1700;
+    if (!m) return;
+    m.g.clearRect(0, 0, m.w, m.h);
+    // A browser may pause animation: the finished picture still appears.
+    mcTimer = setTimeout(finishStrands, span + 400);
+    function step(now) {
+      if (!start) start = now;
+      var t = Math.min(1, (now - start) / span), to = Math.round((1 - Math.pow(1 - t, 2.2)) * mc.n);
+      if (to > at) { strandsBetween(m, at, to); at = to; }
+      if (t < 1) mcFrame = requestAnimationFrame(step); else finishStrands();
+    }
+    mcFrame = requestAnimationFrame(step);
   }
 
   /* ---------- shareable links ---------- */
@@ -4527,8 +4731,8 @@ function describeRule(rule) {
     var box = $("share-box"), r = box.hidden ? null : shareResult();
     if (!r) { box.hidden = true; $("share-open").setAttribute("aria-expanded", "false"); return; }
     var link = location.href.split("#")[0].split("?")[0] + "#" + encodeShare(r);
-    var text = "Strategy check: " + whole(r.trades) + " trades, " + aPct(verdictProb) + " chance the edge is real after counting " +
-      r.setups + (r.setups === 1 ? " setup" : " setups") + " tried. Real edge or luck?";
+    var text = "Strategy check: " + whole(r.trades) + " trades, " + aPct(verdictProb) + " probability the edge is real after counting " +
+      r.setups + (r.setups === 1 ? " setup" : " setups") + " tried. Is the edge real?";
     $("share-url").value = link;
     $("share-x").href = "https://x.com/intent/tweet?text=" + encodeURIComponent(text) + "&url=" + encodeURIComponent(link);
     $("share-note").textContent = r.kind === "quick"
@@ -4577,17 +4781,8 @@ function describeRule(rule) {
     jumpTo("check");
     return true;
   }
-  // Jump (not glide) to a section once the page has loaded; a smooth scroll started while the
-  // page is still loading gets cancelled, leaving the visitor at the top.
-  function jumpTo(id) {
-    function show() {
-      var root = document.documentElement, was = root.style.scrollBehavior;
-      root.style.scrollBehavior = "auto";
-      $(id).scrollIntoView();
-      root.style.scrollBehavior = was;
-    }
-    if (document.readyState === "complete") show(); else window.addEventListener("load", show);
-  }
+  // Opens a tool from code: a result opened from a link, or trades sent over by the builder.
+  function jumpTo(id) { showView(id, true); }
   function setChart(next, quiet) {
     chartMode = next;
     $("chart-equity").setAttribute("aria-pressed", String(next === "equity"));
@@ -4659,16 +4854,6 @@ function describeRule(rule) {
     ev.preventDefault();
     readBarsFile(ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files[0]);
   });
-  // The example bars (about 1 MB) load only when the lab scrolls into view.
-  if ("IntersectionObserver" in window) {
-    var watcher = new IntersectionObserver(function (seen) {
-      if (seen.some(function (e) { return e.isIntersecting; })) {
-        watcher.disconnect();
-        if (!lab && source && source.example) loadExampleBars();
-      }
-    });
-    watcher.observe($("lab"));
-  }
   $("prop-preset").addEventListener("change", function () {
     var p = PRESETS[this.value];
     if (p) { $("prop-target").value = p[0]; $("prop-maxloss").value = p[1]; }
@@ -4704,6 +4889,10 @@ function describeRule(rule) {
     });
   });
   $("b-open").addEventListener("click", openBuilt);
+  ["b", "lab"].forEach(function (id) {
+    $(id + "-chart-prev").addEventListener("click", function () { showTrade(id, -1); });
+    $(id + "-chart-next").addEventListener("click", function () { showTrade(id, 1); });
+  });
   $("b-load-bars").addEventListener("click", loadExampleBars);
   $("b-in-bars").addEventListener("change", function () { readBarsFile(this.files && this.files[0]); this.value = ""; });
   $("b-sentence").addEventListener("keydown", function (ev) {
@@ -4720,15 +4909,10 @@ function describeRule(rule) {
   });
   // A shared link pasted into a tab that already shows the page.
   window.addEventListener("hashchange", function () { openShared(location.hash); });
-  // A link to a section (such as #builder) must still land there after the example bars load
-  // and the stop lab above it grows. Until the visitor scrolls, taps, clicks or types, the
-  // page goes back to that section; after that it stays where they put it.
-  var landing = /^#[A-Za-z][\w-]*$/.test(location.hash) && document.getElementById(location.hash.slice(1)) ? location.hash.slice(1) : "";
-  ["wheel", "touchstart", "keydown", "pointerdown"].forEach(function (type) {
-    window.addEventListener(type, function () { landing = ""; }, { passive: true, once: true });
-  });
-  window.addEventListener("load", function () {
-    setTimeout(function () { document.documentElement.classList.add("smooth"); }, 600);
+  // The menu and the links on the page are plain addresses, so Back and Forward work.
+  window.addEventListener("hashchange", function () {
+    var id = viewFromHash();
+    if (id) showView(id, true);
   });
   $("save-btn").addEventListener("click", saveNow);
   $("save-name").addEventListener("keydown", function (ev) { if (ev.key === "Enter") { ev.preventDefault(); saveNow(); } });
@@ -4742,27 +4926,10 @@ function describeRule(rule) {
   chartBox.addEventListener("pointermove", hover);
   chartBox.addEventListener("pointerleave", unhover);
   var resizeTimer = 0;
-  window.addEventListener("resize", function () { clearTimeout(resizeTimer); resizeTimer = setTimeout(draw, 100); });
+  window.addEventListener("resize", function () { clearTimeout(resizeTimer); resizeTimer = setTimeout(function () { draw(); finishStrands(); showTrade("b", 0); showTrade("lab", 0); }, 100); });
 
-  // The top bar casts a shadow once the page scrolls under it.
-  var topbar = document.querySelector(".topbar");
-  function shadeBar() { topbar.classList.toggle("scrolled", window.scrollY > 4); }
-  window.addEventListener("scroll", shadeBar, { passive: true });
-  shadeBar();
+  // The chart draws itself again the first time it comes into view.
   if ("IntersectionObserver" in window) {
-    // The top bar marks the section in the middle of the screen.
-    var navFor = {};
-    Array.prototype.forEach.call(document.querySelectorAll('.nav a[href^="#"]'), function (a) { navFor[a.getAttribute("href").slice(1)] = a; });
-    var spy = new IntersectionObserver(function (seen) {
-      seen.forEach(function (e) {
-        if (!e.isIntersecting) return;
-        Object.keys(navFor).forEach(function (id) {
-          if (id === e.target.id) navFor[id].setAttribute("aria-current", "true"); else navFor[id].removeAttribute("aria-current");
-        });
-      });
-    }, { rootMargin: "-45% 0px -50% 0px" });
-    Array.prototype.forEach.call(document.querySelectorAll("main > section, main > .section"), function (s) { spy.observe(s); });
-    // The chart draws itself again the first time it comes into view.
     var chartSeen = new IntersectionObserver(function (seen) {
       if (!seen.some(function (e) { return e.isIntersecting; })) return;
       chartSeen.disconnect();
@@ -4770,37 +4937,14 @@ function describeRule(rule) {
       draw();
     }, { rootMargin: "0px 0px -15% 0px" });
     chartSeen.observe(chartBox);
-    // Sections rise into view as the reader reaches them; cards in a row follow one another.
-    if (motionOK) {
-      document.documentElement.classList.add("motion");
-      var reveal = new IntersectionObserver(function (seen) {
-        seen.forEach(function (e) {
-          if (!e.isIntersecting) return;
-          var el = e.target;
-          reveal.unobserve(el);
-          el.classList.add("in");
-          // Once in place, the element goes back to its own transitions (hover and so on).
-          setTimeout(function () { el.classList.remove("reveal", "in"); el.style.removeProperty("--d"); }, 1300);
-        });
-      }, { rootMargin: "0px 0px -6% 0px" });
-      var groups = [".facts .fact", ".section-head", ".desk > .card", ".chart-card", ".saved-card", "main .section > .wrap > .card", ".b-card", ".steps li", ".faq", ".dev > *"];
-      groups.forEach(function (sel) {
-        Array.prototype.forEach.call(document.querySelectorAll(sel), function (el) {
-          if (el.classList.contains("reveal")) return;
-          el.classList.add("reveal");
-          // Siblings in a row or grid follow one another by a fraction of a second.
-          var rank = Array.prototype.indexOf.call(el.parentNode.children, el);
-          el.style.setProperty("--d", Math.min(rank, 4) * 0.08 + "s");
-          reveal.observe(el);
-        });
-      });
-    }
   }
 
   loadSaved();
   renderSaved();
   loadText($("example-csv").textContent.trim(), "example-trades.csv", true);
-  heroSample();
+  exampleSteps();
+  $("mc-again").addEventListener("click", function () { mcSeed++; refreshStrands(view); });
+  showView(viewFromHash() || "check", false);
   openShared(location.hash);
 })();
 </script>

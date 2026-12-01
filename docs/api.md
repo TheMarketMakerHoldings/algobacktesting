@@ -82,7 +82,7 @@ sharpe_ratio(returns: ArrayLike) -> float
 
 Return the per-period Sharpe ratio: mean / sample standard deviation (ddof=1).
 
-## Did the search just pick the luckiest strategy?
+## Is the best strategy from the search overfit?
 
 Module `algobacktesting.pbo`.
 

@@ -17,14 +17,33 @@ All notable changes are listed here. The format follows
 ### Changed
 
 - The website's developer section installs from PyPI: `pip install algobacktesting`.
-- Website motion: charts draw from the first trade to the last when their data changes; the
-  verdict, simulator and builder numbers count to their value (screen readers are given the
-  final value only); sections rise into view; the top bar marks the section on screen. All of
-  it is off when the visitor's system asks for less motion, and nothing is hidden without
-  JavaScript or in print.
+- Website motion: charts draw from the first trade to the last when their data changes, and the
+  verdict, simulator and builder numbers count to their value (screen readers are given the final
+  value only). All of it is off when the visitor's system asks for less motion.
+- Website rebuilt as an app: a menu on the left (along the bottom on a phone), one tool at a time,
+  and a bar that keeps the loaded trades and their result in view on every tool. Back and Forward
+  move between tools, and a printed report still holds only the check.
+- Website main image: a Monte Carlo of 200 simulated traders with no edge, each strand in its own
+  color, drawn from the loaded trades with their average taken off. The page is black.
+  `tests/test_site_montecarlo.py` checks the strands against theory and an independent bootstrap,
+  and `tests/test_site_script.py` that the whole page script parses and every element it uses
+  exists.
+- Website charts drawn as OHLC bars: running profit, and in the strategy builder and stop lab a price
+  chart of every trade on its bars with its entry, exit, stop and target, to step through one by
+  one. `tests/test_site_ohlc.py` checks each bar against the trades and prices it stands for.
+- Website link-preview image redrawn from the new main image; the not-found page matches.
+- Website text rewritten to read as help rather than instructions, in the language of
+  probability. The numbers, the caveats and the privacy statements are the same; no message now
+  tells a trader what to trade.
 
 ### Fixed
 
+- `probability_of_backtest_overfitting`: the fast Sharpe path lost precision when a column held
+  an extreme value or a jump in level. A bad tick of 1e12 made a valid strategy refused, and a
+  jump of 1e8 could change the in-sample winner. Squares are now split within and between
+  blocks, so nothing large cancels; on ordinary data the PBO, ranks and winners are the same.
+  The website's port has the same fix. Tests compare the library with exact rational
+  arithmetic, and the port with the library.
 - `probability_of_backtest_overfitting` and `column_sharpe_ratios`: a strategy that never
   changes within a block selection is now always refused. Rounding could leave such a column
   a variance near 1e-17 and a "Sharpe ratio" of 1e7 or more, which then won in-sample and set
@@ -55,6 +74,8 @@ All notable changes are listed here. The format follows
   number the verdict next to them denies. Chart axis labels show quarter steps (12.5k was
   13k). A saved strategy named "constructor" no longer vanishes. Dropping a file beside a drop
   area no longer replaces the page.
+- Numbers that count up could stay on a half-counted value, such as 9% for 41%, while the browser
+  had animation paused. They now always settle on the true value within about a second.
 - A link to a section below the stop lab (such as `#builder`) landed several hundred pixels
   too high, because the lab grew above it once its example bars loaded. The page now returns
   to the linked section until the visitor scrolls, and in-page links glide only after the

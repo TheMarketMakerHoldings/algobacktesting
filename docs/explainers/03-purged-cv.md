@@ -8,7 +8,8 @@ embargo=0.0)`
 > ⚠️ **Review flag.** These come from López de Prado's book *Advances in Financial
 > Machine Learning* (AFML), Chapters 7 and 12. The book wasn't available while building
 > them, so they're built from the standard definitions and checked against a brute-force
-> reference, **not against the book**. Before v0.1.0 ships, compare them with AFML.
+> reference, **not against the book**. Version 0.1.0 shipped with this still open:
+> compare them with AFML.
 
 ## The question they answer
 
@@ -41,7 +42,7 @@ time, so rows *before* the block are safe once purged.
   C(N, k) splits.
 - Each group gets tested in several splits. Stitching those test results together gives
   C(N−1, k−1) complete, separate backtest paths.
-- That gives a distribution of backtest performance instead of one lucky (or unlucky)
+- That gives a distribution of backtest performance instead of one possibly untypical
   history.
 - Example: N = 6, k = 2 gives 15 splits and 5 paths.
 

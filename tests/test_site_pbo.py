@@ -44,6 +44,20 @@ def _matrix(rows: int, cols: int, skill: float) -> list[list[float]]:
 # paper's 16 periods, and one case where one version is clearly better.
 SHAPES = [(40, 2, 4, 0.0), (48, 3, 8, 0.0), (96, 5, 8, 0.0), (160, 8, 16, 0.0), (144, 6, 16, 60.0)]
 CASES: list[dict[str, Any]] = [{"matrix": _matrix(t, n, edge), "s": s} for t, n, s, edge in SHAPES]
+
+
+def _hard(kind: str) -> list[list[float]]:
+    data = np.random.default_rng(20261130).normal(size=(64, 4))
+    if kind == "bad tick":
+        data[0, 2] = 1e12
+    else:  # a jump in level half-way
+        data[:32] += 1e6
+    return [[float(v) for v in row] for row in data]
+
+
+# Data on which sums of squares about one overall mean lose their digits. The last case above
+# stays last: test_a_real_edge_is_rarely_overfit reads it.
+CASES[:0] = [{"matrix": _hard(kind), "s": 8} for kind in ("bad tick", "jump in level")]
 BAD = [
     {"matrix": _matrix(40, 1, 0.0), "s": 4},  # one version
     {"matrix": _matrix(40, 3, 0.0), "s": 3},  # odd number of periods

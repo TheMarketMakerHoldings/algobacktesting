@@ -1,4 +1,4 @@
-# Explainer 4: The website's "profitable or lucky" number
+# Explainer 4: The website's probability that your edge is real
 
 Page: `docs/index.html`
 Tests: `tests/test_site.py` (the page's math against the library),
@@ -8,12 +8,24 @@ and
 
 ## The question it answers
 
-"My trading results are positive. How likely is it that I have a real edge, and not a lucky
-streak?"
+"My trading results are positive. What is the probability that the edge is real, rather than
+random variation?"
 
 It answers from the trader's own trade history (an exported CSV file or pasted results),
 or, in the quick check, from four numbers they already know: win rate, average win ÷
 average loss, number of trades, and how many setups they tried before this one.
+
+### The Monte Carlo picture
+
+The main image shows 200 simulated traders with no edge, each strand in its own color. Each one takes as many trades as you did,
+drawn at random from your own results after their average is taken off. So their average trade is
+zero, but they swing, skew and tail exactly like yours. The line under
+the heading says how many of them your own result finished above.
+
+For the example (151 trades, $186 of swing per trade), a trader with no edge ends with a spread of
+about 186 x sqrt(151) = $2,280 around zero. The example's +$2,228 is about one spread above, so it
+finishes ahead of roughly 5 in 6 of them. That sounds good, but 5 setups were tried, and the
+best of 5 such traders would be expected to make about +$2,735. That is why the check says 41%.
 
 ## The idea, in words
 
@@ -25,7 +37,7 @@ In the quick check, every trade either wins R (the reward-to-risk ratio) or lose
   the number everything else is built on.
 
 **Step 2: ask how surprising that is for someone with no edge.**
-With more trades, luck averages out. The Probabilistic Sharpe Ratio turns "signal-to-noise
+With more trades, random variation averages out. The Probabilistic Sharpe Ratio turns "signal-to-noise
 × √(number of trades)" into a probability. It also corrects for lopsided results: a low win
 rate with big wins behaves differently from a high win rate with small wins.
 
@@ -47,7 +59,7 @@ count at which the answer reaches 95%.
 - If this were the only setup ever tried: **87%** chance the edge is real.
 - Best of 5 no-edge setups would average **+0.136 R** per trade. That's more than this
   trader's +0.125 R.
-- After that adjustment: **46%**. The verdict is "could easily be luck".
+- After that adjustment: **46%**. The verdict is "consistent with chance".
 - Trades needed to reach 95%: **789**. The trader has 120.
 
 ## The two assumptions (both stated on the page)
@@ -56,8 +68,8 @@ count at which the answer reaches 95%.
    That is exact for fixed-risk traders. If wins and losses vary in size, the real swing is
    larger than the model's, so the quick check is too optimistic. That's why the page offers
    "paste my trades", which uses the real average, swing, skew and kurtosis.
-2. **Luck adjustment: the setups you tried were independent, tested on a similar number of
-   trades, and the trial spread is what pure luck would produce.** The Deflated Sharpe
+2. **Selection adjustment: the setups you tried were independent, tested on a similar number of
+   trades, and the trial spread is what pure chance would produce.** The Deflated Sharpe
    Ratio needs the variance of the trial Sharpe ratios. A trader doesn't know it, so the
    page uses 1 ÷ (trades − 1), the variance of a Sharpe ratio measured on that many trades
    when the true value is zero.
@@ -123,7 +135,7 @@ The rules, all stated on the page:
 **The search counts.** Comparing 19 stop sizes and keeping the best is itself a search,
 just like trying 19 setups. So the lab scores each size as one of (setups tried × stop
 sizes) trials. On the page's example, built on a random walk where no edge exists, the best
-stop looks clearly better than the real one, and the lab still says it is luck. That is the
+stop looks clearly better than the real one, and the lab still says it is random variation. That is the
 point: tuning a stop to past data is the easiest way to fool yourself.
 
 The lab also reports how far winning trades went against the entry before they closed
@@ -143,7 +155,7 @@ daily loss limit either ends the day or fails the evaluation.
 
 It also runs every evaluation again with the average result subtracted from each trade:
 the same swings with no edge. The gap between the two pass rates is what the edge is worth,
-if the edge is real; if the check says it could be luck, the zero-edge figure is the honest
+if the edge is real; if the check says it is consistent with chance, the zero-edge figure is the honest
 one.
 
 Checks: with fair +-1 trades, a fixed limit of 20 and a target of 30, the pass rate must be
@@ -227,7 +239,7 @@ The rules that keep it honest:
   closes at the exit time's bar close.
 - **Every version counts.** Each different rule tested on a visit is one setup. Ten versions
   tried and the best one kept is judged as the best of ten, so tuning a rule to the past
-  shows up as luck. Only the blanks a rule uses count: editing a hidden blank, the
+  shows up as selection bias. Only the blanks a rule uses count: editing a hidden blank, the
   instrument or the fee is not a new version.
 
 The trades can then go into the check, with fees, breakevens, the equity curve, the
@@ -267,7 +279,7 @@ the page checks every number. It refuses impossible ones, such as a kurtosis bel
 1 + skew², and says a shared result is a claim it cannot check against real trades.
 
 Checks: on nine trade lists of very different shapes, from 10 to 5,000 trades, a link read
-back gives the same chance (to 0.000000001), the same trades needed and the same luck line
+back gives the same chance (to 0.000000001), the same trades needed and the same no-edge line
 as the trades themselves. The link is the same length for 10 trades or 5,000. Damaged or
 edited links are refused with a message.
 
@@ -290,8 +302,8 @@ edited links are refused with a message.
 
   With one setup it's close to the intended 5%. With several setups it's far below 5%, so
   the check is **stricter than advertised**. The reason: it asks you to beat the *average*
-  best-of-N lucky result by a 95% margin. The best-of-N result varies less than a single
-  result does, so that margin is hard to clear by luck.
+  best-of-N no-edge result by a 95% margin. The best-of-N result varies less than a single
+  result does, so that margin is hard to clear by chance.
 
 ## When it misleads
 
@@ -332,7 +344,7 @@ edited links are refused with a message.
 ### Answers
 
 1. 0.6 × 1.0 − 0.4 = **+0.20 R** per trade.
-2. With five setups, the best of five lucky ones would already show about +0.136 R per
+2. With five setups, the best of five with no edge would already show about +0.136 R per
    trade. The page measures the trader's +0.125 R against that bar instead of against
    zero, and +0.125 R doesn't clear it.
 3. It lets a trader answer with two numbers they know. It is exact for traders who risk a

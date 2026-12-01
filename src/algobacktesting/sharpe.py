@@ -219,7 +219,7 @@ def expected_max_sharpe(n_trials: float, sharpe_variance: float) -> float:
     """Return the expected best Sharpe ratio among ``n_trials`` skill-less strategies (SR0).
 
     Even if every strategy tried has a true Sharpe ratio of zero, the best of them looks
-    good by luck. [BLdP2014] Eq. (2), from the extreme-value result in Appendix A.1,
+    good by chance. [BLdP2014] Eq. (2), from the extreme-value result in Appendix A.1,
     Eq. (6) with mean zero::
 
         SR0 = sqrt(V) * ( (1 - g) * Z^-1[1 - 1/N] + g * Z^-1[1 - 1/(N e)] )

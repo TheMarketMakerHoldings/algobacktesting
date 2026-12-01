@@ -224,7 +224,7 @@ def main() -> None:
     for n_groups, k in ((6, 2), (10, 4)):
         res = combinatorial_purged_cv(np.arange(60.0), np.arange(60.0), n_groups, k)
         print(f"N={n_groups} k={k}: splits={len(res.splits)} paths={res.n_paths}")
-    section("Luck adjustment calibration: no-edge traders called proven (120 trades)")
+    section("Selection adjustment calibration: no-edge traders called proven (120 trades)")
     for win_rate, reward_risk in ((0.40, 1.5), (0.50, 1.0), (0.25, 3.0)):
         rates = [false_alarm_rate(120, n, win_rate, reward_risk) for n in (1, 5, 20, 100)]
         cells = "  ".join(f"N={n}: {r:.3f}" for n, r in zip((1, 5, 20, 100), rates, strict=True))

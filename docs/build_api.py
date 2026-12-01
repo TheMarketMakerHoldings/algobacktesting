@@ -18,7 +18,7 @@ TARGET = Path(__file__).resolve().parent / "api.md"
 
 GROUPS = {
     "algobacktesting.sharpe": "Is this Sharpe ratio real?",
-    "algobacktesting.pbo": "Did the search just pick the luckiest strategy?",
+    "algobacktesting.pbo": "Is the best strategy from the search overfit?",
     "algobacktesting.cv": "Cross-validation without leakage",
 }
 

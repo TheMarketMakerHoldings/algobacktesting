@@ -8,20 +8,19 @@
 <title>Page not found · algobacktesting</title>
 <meta name="robots" content="noindex">
 <style>
-:root { --navy: #23243a; --slate: #5f6f7e; --teal: #17806a; --teal-bright: #1f9e80; --ink-2: #4d5466; --line: #c4c0b6; }
+:root { --navy: #f2f5fa; --rail: #000000; --accent: #3d66ff; --accent-bright: #4a70ff; --ink-2: #a6b0c0; color-scheme: dark; }
 * { box-sizing: border-box; }
-body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; background: #ffffff; color: var(--navy); font: 400 17px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
-.topbar { background: var(--slate); color: #ffffff; padding: 18px max(20px, env(safe-area-inset-left, 0px)); font: 400 21px/1 "Iowan Old Style", Charter, Cambria, Georgia, serif; }
+body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; background: #000000; color: var(--navy); font: 400 17px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+.topbar { border-bottom: 1px solid #1f2530; background: var(--rail); color: #ffffff; padding: 18px max(20px, env(safe-area-inset-left, 0px)); font: 700 18px/1 "Segoe UI Variable Display", "SF Pro Display", "Segoe UI", system-ui, sans-serif; }
 .topbar a { color: #ffffff; text-decoration: none; }
 main { flex: 1; display: grid; place-items: center; padding: 40px 20px; }
 .box { max-width: 36em; }
-h1 { margin: 0 0 8px; font: 400 clamp(2.2rem, 6vw, 3.2rem)/1.1 "Iowan Old Style", Charter, Cambria, Georgia, serif; }
-h1 em { display: block; color: var(--teal-bright); }
-.dots { height: 10px; margin: 22px 0; max-width: 260px; background-image: radial-gradient(circle, var(--line) 1.3px, transparent 1.6px); background-size: 10px 5px; background-repeat: repeat-x; }
+h1 { margin: 0 0 8px; font: 700 clamp(2.2rem, 6vw, 3.2rem)/1.06 "Segoe UI Variable Display", "SF Pro Display", "Segoe UI", system-ui, sans-serif; letter-spacing: -0.035em; }
+h1 em { display: block; font-style: normal; }
 p { margin: 0 0 22px; color: var(--ink-2); }
-.pill { display: inline-block; padding: 12px 26px; border-radius: 999px; background: var(--teal); color: #ffffff; font: 700 13px/1.2 system-ui, -apple-system, "Segoe UI", Arial, sans-serif; letter-spacing: 0.13em; text-transform: uppercase; text-decoration: none; }
-.pill:hover { background: #137360; }
-a:focus-visible { outline: 3px solid var(--teal-bright); outline-offset: 2px; }
+.pill { display: inline-block; padding: 12px 26px; border-radius: 10px; background: var(--accent); color: #ffffff; font: 600 15px/1.2 system-ui, -apple-system, "Segoe UI", Arial, sans-serif; text-decoration: none; }
+.pill:hover { background: #4a70ff; }
+a:focus-visible { outline: 3px solid var(--accent-bright); outline-offset: 2px; }
 </style>
 </head>
 <body>
@@ -29,7 +28,6 @@ a:focus-visible { outline: 3px solid var(--teal-bright); outline-offset: 2px; }
 <main>
   <div class="box">
     <h1>That page <em>does not exist.</em></h1>
-    <div class="dots" aria-hidden="true"></div>
     <p>The link may be old, or the address may have a typo.</p>
     <a class="pill" href="https://algobacktesting.com/">Go to the check</a>
   </div>

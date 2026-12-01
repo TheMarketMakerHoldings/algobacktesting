@@ -4,7 +4,7 @@ Run it::
 
     uv run python examples/overfit_demo.py
 
-Every strategy below is pure noise, so any "edge" is luck. The best backtest still
+Every strategy below is pure noise, so any "edge" is chance. The best backtest still
 looks impressive. The Deflated Sharpe Ratio and the Probability of Backtest Overfitting
 expose it. A second run plants a real edge in one strategy, which both tests recognise.
 """
@@ -59,7 +59,7 @@ def main() -> dict[str, dict[str, float]]:
     """Run the three scenarios, print a short report, and return the numbers."""
     results = {
         "200 strategies, no edge at all": analyse(simulate(42, daily_edge=0.0)),
-        # True annual Sharpe of about 1.3: real, but the luckiest noise strategy still wins.
+        # True annual Sharpe of about 1.3: real, but the best noise strategy still wins.
         "plus one modest real edge (~1.3)": analyse(simulate(42, daily_edge=0.0008)),
         # True annual Sharpe of about 2.4: strong enough to win and to survive both tests.
         "plus one strong real edge (~2.4)": analyse(simulate(42, daily_edge=0.0015)),

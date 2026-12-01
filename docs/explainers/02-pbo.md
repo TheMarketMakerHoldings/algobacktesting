@@ -1,4 +1,4 @@
-# Explainer 2: Did my backtest just pick the luckiest strategy? (PBO)
+# Explainer 2: Is the best strategy from my search overfit? (PBO)
 
 Module: `algobacktesting.pbo`
 Function: `probability_of_backtest_overfitting(returns, n_partitions=16)` returns a
@@ -103,6 +103,12 @@ Two errors in the paper itself:
   performance is exactly 0, so PBO equals the probability of loss. You can see this in
   the seasonal experiment.
 - **Costs and execution aren't modeled.** PBO only knows the returns you feed it.
+- **Extreme values used to cost precision.** The fast path gets each half's variance from
+  per-block summaries instead of re-reading the rows. Up to 0.1.0 it summed squares about one
+  overall mean and subtracted, so one bad tick of 1e12 in a strategy wiped out its digits in
+  the half *without* the tick too, and the strategy was refused. It now adds the spread *inside* each block to the
+  spread *between* the block means (the analysis-of-variance identity). Every term is
+  positive, so nothing cancels. Ordinary data gives the same PBO, ranks and winners.
 - **Strategies that never trade** have no defined Sharpe ratio in some chunks. The
   function raises an error rather than guess. It compares each strategy's smallest and
   largest value exactly, because rounding can leave a constant column such as 0.3, 0.3, ...

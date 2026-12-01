@@ -14,6 +14,8 @@ attached. Nothing is uploaded by hand, and no password or token is stored anywhe
 3. **GitHub Pages.** Settings → Pages → deploy from branch `main`, folder `/docs`.
 4. **Private vulnerability reporting.** Settings → Security → turn it on, so the link in
    `SECURITY.md` works.
+5. **Rulesets.** Settings → Rulesets: *Protect main* (no deletion, no force push) and
+   *Protect release tags* (tags starting with `v` can't be moved or deleted).
 
 ## Every release
 
@@ -78,7 +80,9 @@ attached. Nothing is uploaded by hand, and no password or token is stored anywhe
 
 ## If something goes wrong
 
-- **The workflow fails before publishing.** Nothing reached PyPI. Fix the problem, delete
-  the tag (`git push --delete origin v0.1.0`, then `git tag -d v0.1.0`), and tag again.
+- **The workflow fails before publishing.** Nothing reached PyPI. If the cause was outside the
+  code (a runner or network failure), re-run the failed jobs. Otherwise fix the problem and
+  release the next patch version: the *Protect release tags* ruleset stops the tag from being
+  deleted or moved, so the failed version number is skipped.
 - **A broken version reached PyPI.** A version number can never be reused. Yank the
   release on PyPI and publish a fixed patch version.

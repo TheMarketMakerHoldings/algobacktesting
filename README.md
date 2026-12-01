@@ -11,23 +11,23 @@
 > The Sharpe and PBO modules are verified against their source papers. The cross-validation
 > module is built from the standard definitions and is awaiting review against the book.
 
-Try enough strategy variations and one of them will look brilliant by luck alone.
+Try enough strategy variations and one of them will look brilliant by chance alone.
 `algobacktesting` implements statistical tests from Bailey & López de Prado's research that
 tell a real edge apart from an overfit one.
 
 **Not a programmer?** The [online check](https://algobacktesting.com/)
-asks one question: are you actually profitable, or just lucky? Import a strategy's trades from
+asks one question: what is the probability your edge is real? Import a strategy's trades from
 TradingView, TopstepX, Quantower, NinjaTrader or thinkorswim, paste them, or enter a win rate. Its stop lab
 replays your entries on your own price bars to test other stop sizes, and counts every size
-tried so a lucky stop is not mistaken for a better one. A prop-firm simulator estimates your
-chance of passing a funded-account evaluation from your own trades. A strategy builder tests a rule you
+tried so a stop that merely fits the past is not mistaken for a better one. A prop-firm simulator
+estimates your probability of passing a funded-account evaluation from your own trades. A strategy builder tests a rule you
 write as a sentence on your own bars, counting every version you try. Save strategies under a
 name and compare any two side by side, and share a result with a link that holds no trades. It runs in the browser, and nothing is uploaded.
 
 | Question | Tool |
 | --- | --- |
 | Is this Sharpe ratio still impressive after counting every strategy I tried? | `deflated_sharpe_ratio` (DSR), `probabilistic_sharpe_ratio` (PSR), `min_track_record_length` |
-| How likely is it that my "best" strategy is just the luckiest one? | `probability_of_backtest_overfitting` (PBO, via combinatorially symmetric cross-validation) |
+| What is the probability that my "best" strategy is overfit? | `probability_of_backtest_overfitting` (PBO, via combinatorially symmetric cross-validation) |
 | How do I cross-validate on time series without leaking the future? | `purged_kfold` (with embargo), `combinatorial_purged_cv` (CPCV) |
 
 ## Why this matters
@@ -90,8 +90,8 @@ strong real edge. Its output:
 | plus one modest real edge (true Sharpe ~1.3) | 1.69 | 0.642 | 0.274 |
 | plus one strong real edge (true Sharpe ~2.4) | 2.22 | 0.906 | 0.082 |
 
-- **No edge:** pure luck produced a 1.69 Sharpe. DSR refuses to call it real.
-- **Modest edge:** it exists, but the luckiest noise strategy still wins the search.
+- **No edge:** pure noise produced a 1.69 Sharpe. DSR refuses to call it real.
+- **Modest edge:** it exists, but the best noise strategy still wins the search.
   Searching 200 variants buries a 1.3 Sharpe edge.
 - **Strong edge:** it wins, and PBO drops to 0.08, so the selection process works. DSR is
   still below 0.95: after 200 tries, four years of data is not enough to *prove* it.
