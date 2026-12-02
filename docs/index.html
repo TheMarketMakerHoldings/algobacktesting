@@ -4785,8 +4785,9 @@ function describeRule(rule) {
     var curve = [];
     if (r.sd > 0 && r.limit > 0) for (i = 0; i <= 80; i++) { var k = n * i / 80; curve.push([k, r.mean * k + normInv(MON_ALPHA) * r.sd * Math.sqrt(k)]); }
     curve.forEach(function (c) { lo = Math.min(lo, c[1]); });
-    if (r.limit > 0) lo = Math.min(lo, -r.limit);
-    var far = r.doubtLimit > 0 && r.doubtLimit > 3 * Math.max(-lo, hi); // too deep to draw without flattening the rest
+    // A line far below everything else would flatten the bars, so it is named instead of drawn.
+    var reach = Math.max(-lo, hi, 1e-9), farEarly = r.limit > 3 * reach, far = r.doubtLimit > 3 * reach;
+    if (r.limit > 0 && !farEarly) lo = Math.min(lo, -r.limit);
     if (r.doubtLimit > 0 && !far) lo = Math.min(lo, -r.doubtLimit);
     if (hi === lo) hi = lo + 1;
     var pad = (hi - lo) * 0.06;
@@ -4808,13 +4809,14 @@ function describeRule(rule) {
       parts.push('<line class="' + cls + '" x1="' + l + '" x2="' + (W - right) + '" y1="' + y(-at).toFixed(1) + '" y2="' + y(-at).toFixed(1) + '"/>');
       parts.push('<text class="' + cls + '-label" text-anchor="end" x="' + (W - right - 4) + '" y="' + (y(-at) - 6).toFixed(1) + '">' + text + "</text>");
     }
-    if (r.limit > 0) line(r.limit, "mon-early", "early line");
+    if (r.limit > 0 && !farEarly) line(r.limit, "mon-early", "early line");
     if (r.doubtLimit > 0 && !far) line(r.doubtLimit, "mon-faded", "faded line");
     svgM.setAttribute("viewBox", "0 0 " + W + " " + H);
     svgM.innerHTML = parts.join("");
     svgM.setAttribute("aria-label", "Live running result over " + whole(n) + " trades. It is " + money(r.total, monSeen.unit, 0, true) + " now and was " + money(r.lowest, monSeen.unit, 0, true) + " at its lowest." +
       (r.limit > 0 ? " The early line is at " + money(-r.limit, monSeen.unit, 0, true) + "." : "") + (r.doubtLimit > 0 ? " The faded line is at " + money(-r.doubtLimit, monSeen.unit, 0, true) + "." : ""));
     legend.innerHTML = "<span>Bars: live running result</span>" + (curve.length ? '<span><i class="swatch mon-curve-key"></i>95% at that moment</span>' : "") +
+      (farEarly ? "<span>The early line, " + money(-r.limit, monSeen.unit, 0, true) + ", is below the chart</span>" : "") +
       (far ? "<span>The faded line, " + money(-r.doubtLimit, monSeen.unit, 0, true) + ", is below the chart</span>" : "");
   }
 
