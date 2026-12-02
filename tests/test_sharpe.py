@@ -17,6 +17,7 @@ Sources:
 from __future__ import annotations
 
 import math
+from fractions import Fraction
 
 import numpy as np
 import pytest
@@ -268,6 +269,55 @@ def test_return_stats_large_normal_sample() -> None:
     s = return_stats(np.random.default_rng(3).normal(0.0, 1.0, n))
     assert abs(s.skew) < 5 * math.sqrt(6 / n)
     assert abs(s.kurtosis - 3.0) < 5 * math.sqrt(24 / n)
+
+
+def _exact_moments(values: list[float]) -> tuple[Fraction, Fraction, Fraction]:
+    """Sharpe ratio squared (with its sign), skew squared (with its sign) and kurtosis, in exact
+    rational arithmetic: an independent check that needs no scaling and cannot overflow."""
+    xs = [Fraction(v) for v in values]
+    n = len(xs)
+    mean: Fraction = sum(xs, Fraction(0)) / n
+    m2, m3, m4 = (sum(((x - mean) ** k for x in xs), Fraction(0)) / n for k in (2, 3, 4))
+    sharpe_sq = mean * abs(mean) / (m2 * n / (n - 1))
+    skew_sq = m3 * abs(m3) / m2**3
+    return sharpe_sq, skew_sq, m4 / m2**2
+
+
+@pytest.mark.parametrize(
+    "values",
+    [
+        [1e200, -1e200, 1e200, 3e200],  # squares overflowed: Sharpe 0 and NaN moments, no error
+        [1e-200, 2e-200, 3e-200, 5e-200],  # squares underflowed: refused as zero variance
+        [1.7e308, 1.0e308, -1.6e308, 0.5e308, 1.2e308],  # the sum itself overflowed
+        [5e-324, 1e-323, 0.0, 1.5e-323],  # subnormal numbers
+    ],
+)
+def test_return_stats_is_exact_at_extreme_magnitudes(values: list[float]) -> None:
+    # Rounding of the final float operations only: 1e-12 relative is far looser than that.
+    s = return_stats(values)
+    sharpe_sq, skew_sq, kurtosis = _exact_moments(values)
+    assert s.sharpe * abs(s.sharpe) == pytest.approx(float(sharpe_sq), rel=1e-12)
+    assert s.skew * abs(s.skew) == pytest.approx(float(skew_sq), rel=1e-12, abs=1e-12)
+    assert s.kurtosis == pytest.approx(float(kurtosis), rel=1e-12)
+
+
+@given(power=st.integers(-1070, 1020), seed=st.integers(0, 1000))
+def test_return_stats_ignore_a_power_of_two_scale(power: int, seed: int) -> None:
+    # Multiplying by 2**k is exact in binary floating point, so the answer must not move at all.
+    x = np.random.default_rng(seed).normal(0.1, 1.0, 50)
+    scaled = np.ldexp(x, power)
+    assume(np.all(np.ldexp(scaled, -power) == x))  # skip powers where scaling itself rounds
+    assert return_stats(scaled) == return_stats(x)
+
+
+@pytest.mark.parametrize("scale", [1e-300, 1e-150, 1e-10, 1e10, 1e150, 1e300])
+def test_return_stats_ignore_position_size(scale: float) -> None:
+    # Scaling by a power of ten rounds each value once (about 1e-16), so allow 1e-12.
+    x = np.random.default_rng(7).normal(0.1, 1.0, 200)
+    base, scaled = return_stats(x), return_stats(x * scale)
+    assert scaled.sharpe == pytest.approx(base.sharpe, rel=1e-12)
+    assert scaled.skew == pytest.approx(base.skew, rel=1e-10)
+    assert scaled.kurtosis == pytest.approx(base.kurtosis, rel=1e-12)
 
 
 # ---------------------------------------------------------------------------------------

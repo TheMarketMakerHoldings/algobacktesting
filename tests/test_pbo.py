@@ -243,7 +243,7 @@ def _exact_sharpe_ratios(rows: NDArray[np.float64]) -> NDArray[np.float64]:
         values = [Fraction(float(v)) for v in column]
         mean = sum(values) / len(values)
         variance = sum((v - mean) ** 2 for v in values) / (len(values) - 1)
-        out.append(float(mean) / math.sqrt(float(variance)))
+        out.append(math.copysign(math.sqrt(float(mean * mean / variance)), mean))
     return np.array(out)
 
 
@@ -273,6 +273,31 @@ def test_fast_sharpe_path_keeps_its_precision(kind: str) -> None:
     assert np.array_equal(fast.logits, exact.logits)
     assert np.allclose(fast.is_performance, exact.is_performance, rtol=1e-7, atol=0)
     assert np.allclose(fast.oos_performance, exact.oos_performance, rtol=1e-7, atol=1e-12)
+
+
+@pytest.mark.parametrize("scale", [1e-300, 1e-200, 1e200, 1e300])
+@pytest.mark.parametrize("which", ["every column", "one column"])
+def test_pbo_ignores_position_size_at_extreme_magnitudes(scale: float, which: str) -> None:
+    # Squares of 1e200 overflowed and gave PBO 1.0 instead of 0.19 with no error; squares of
+    # 1e-200 underflowed and the matrix was refused. A Sharpe ratio ignores each column's scale.
+    # Scaling by a power of ten rounds each value once, so the ratios agree to 1e-12, not exactly.
+    x = np.random.default_rng(1).normal(0.05, 1.0, size=(64, 6))
+    scaled = x * scale if which == "every column" else x.copy()
+    if which == "one column":
+        scaled[:, 2] *= scale
+    base = probability_of_backtest_overfitting(x, 8)
+    result = probability_of_backtest_overfitting(scaled, 8)
+    assert result.pbo == base.pbo
+    assert np.array_equal(result.logits, base.logits)
+    assert np.allclose(result.is_performance, base.is_performance, rtol=1e-12, atol=0)
+    assert np.allclose(result.oos_performance, base.oos_performance, rtol=1e-12, atol=1e-15)
+    sharpe = column_sharpe_ratios(scaled)
+    assert np.allclose(sharpe, column_sharpe_ratios(x), rtol=1e-12, atol=1e-15)
+
+
+def test_column_sharpe_ratios_match_exact_arithmetic_at_extreme_magnitudes() -> None:
+    x = np.random.default_rng(2).normal(0.1, 1.0, size=(40, 3)) * np.array([1e-305, 1.0, 1e305])
+    assert np.allclose(column_sharpe_ratios(x), _exact_sharpe_ratios(x), rtol=1e-12, atol=0)
 
 
 def test_degradation_regression_and_loss_probability() -> None:

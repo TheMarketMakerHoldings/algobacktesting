@@ -26,7 +26,7 @@ from dataclasses import dataclass
 from statistics import NormalDist
 
 import numpy as np
-from numpy.typing import ArrayLike
+from numpy.typing import ArrayLike, NDArray
 
 __all__ = [
     "EULER_GAMMA",
@@ -65,6 +65,18 @@ class ReturnStats:
     kurtosis: float
 
 
+def _scale_to_unit(values: NDArray[np.float64], axis: int | None = None) -> NDArray[np.float64]:
+    """Divide by the power of two that brings the largest absolute value into [0.5, 1).
+
+    With ``axis=0`` each column gets its own power. Scaling by a power of two is exact, so
+    scale-free quantities (Sharpe ratio, skewness, kurtosis) are unchanged, while squares and
+    fourth powers of the scaled values can no longer overflow or underflow. An all-zero series is
+    returned unchanged.
+    """
+    _, exponent = np.frexp(np.max(np.abs(values), axis=axis, keepdims=True))
+    return np.asarray(np.ldexp(values, -exponent), dtype=np.float64)
+
+
 def return_stats(returns: ArrayLike) -> ReturnStats:
     """Compute the Sharpe ratio, length, skewness and kurtosis of a return series.
 
@@ -91,14 +103,19 @@ def return_stats(returns: ArrayLike) -> ReturnStats:
     if not np.all(np.isfinite(x)):
         raise ValueError("returns contain NaN or infinite values")
     n = x.size
-    dev = x - x.mean()
+    # Every result here is a ratio that ignores the scale of the returns, so first divide by a
+    # power of two near the largest one. That is exact in binary floating point (ordinary input
+    # gives the same answer, at most the last digit of the skew differs) and keeps sums, squares
+    # and fourth powers from overflowing to inf or underflowing to 0 at extreme magnitudes.
+    unit = _scale_to_unit(x)
+    dev = unit - unit.mean()
     m2 = float(np.mean(dev**2))
     # Rounding the mean can leave identical returns a tiny variance, so compare them directly.
     if m2 == 0.0 or x.max() == x.min():
         raise ValueError("returns have zero variance; the Sharpe ratio is undefined")
     std = math.sqrt(m2 * n / (n - 1))
     return ReturnStats(
-        sharpe=float(x.mean()) / std,
+        sharpe=float(unit.mean()) / std,
         n_obs=n,
         skew=float(np.mean(dev**3)) / m2**1.5,
         kurtosis=float(np.mean(dev**4)) / m2**2,

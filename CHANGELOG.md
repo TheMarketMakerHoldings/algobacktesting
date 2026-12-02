@@ -19,6 +19,15 @@ All notable changes are listed here. The format follows
 
 - Website: the page title starts with the name, so a browser tab shows it.
 
+### Fixed
+
+- `return_stats` and the Sharpe ratios inside `probability_of_backtest_overfitting` and
+  `column_sharpe_ratios` gave wrong answers at extreme magnitudes: returns near 1e200 overflowed
+  when squared (a Sharpe ratio of 0 and NaN moments, or a PBO of 1.0 instead of 0.19, with no
+  error), and returns near 1e-200 underflowed and were refused as having zero variance. Each series
+  is now divided by a power of two near its largest value first, which is exact and leaves
+  ordinary results unchanged. Checked against exact rational arithmetic.
+
 ## [0.1.1] - 2026-12-01
 
 ### Added

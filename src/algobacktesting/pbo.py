@@ -40,6 +40,8 @@ from typing import TypeAlias
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
+from algobacktesting.sharpe import _scale_to_unit
+
 __all__ = [
     "PBOResult",
     "average_ranks",
@@ -96,7 +98,7 @@ def column_sharpe_ratios(returns: NDArray[np.float64]) -> NDArray[np.float64]:
     :func:`probability_of_backtest_overfitting`. A column that never changes has no Sharpe
     ratio: NaN is returned for it.
     """
-    values = np.asarray(returns, dtype=np.float64)
+    values = _scale_to_unit(np.asarray(returns, dtype=np.float64), axis=0)
     constant = values.max(axis=0) == values.min(axis=0)
     with np.errstate(divide="ignore", invalid="ignore"):
         ratios = values.mean(axis=0) / values.std(axis=0, ddof=1)
@@ -179,7 +181,9 @@ def probability_of_backtest_overfitting(
     blocks = matrix.reshape(s, t // s, n)  # consecutive blocks, time order preserved
 
     if metric is None:
-        evaluate = _block_sharpe_evaluator(blocks)
+        # Each column's Sharpe ratio ignores that column's scale: bring every column near 1 by an
+        # exact power of two so its squares cannot overflow or underflow (see return_stats).
+        evaluate = _block_sharpe_evaluator(_scale_to_unit(matrix, axis=0).reshape(s, t // s, n))
     else:
         user_metric = metric
 
