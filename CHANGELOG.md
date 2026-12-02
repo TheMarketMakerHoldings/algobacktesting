@@ -6,6 +6,19 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Website: an edge monitor. It sets the trades since going live against two loss lines the old record
+  implies, one taking it as exact and one allowing for its uncertainty, both valid however long
+  they are watched, next to the one-moment curve of Bailey and Lopez de Prado (SSRN 2201302).
+  `tests/test_site_monitor.py` checks it against the paper's printed numbers, the exact
+  gambler's-ruin answer, a separate Python version and simulated error rates.
+  `docs/explainers/05-edge-monitor.md` has the proof.
+
+### Changed
+
+- Website: the page title starts with the name, so a browser tab shows it.
+
 ## [0.1.1] - 2026-12-01
 
 ### Added

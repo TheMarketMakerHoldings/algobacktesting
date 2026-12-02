@@ -21,7 +21,8 @@ TradingView, Tradovate, TopstepX, Quantower, NinjaTrader or thinkorswim, paste t
 replays your entries on your own price bars to test other stop and target sizes, and counts every
 size tried so one that merely fits the past is not mistaken for a better one. A prop-firm simulator
 estimates your probability of passing a funded-account evaluation from your own trades. A strategy builder tests a rule you
-write as a sentence on your own bars, counting every version you try. Save strategies under a
+write as a sentence on your own bars, counting every version you try. An edge monitor shows whether the
+trades since you went live are worse than your old edge would ever produce. Save strategies under a
 name and compare any two side by side, set your older trades against your newer ones, and share a
 result with a link that holds no trades. It runs in the browser, and nothing is uploaded. Guides:
 [Deflated Sharpe Ratio](https://algobacktesting.com/guides/deflated-sharpe-ratio.html),
