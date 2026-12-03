@@ -9,7 +9,12 @@ from __future__ import annotations
 
 import json
 import re
+import shutil
+import subprocess
+from datetime import date
 from pathlib import Path
+
+import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 HTML = (ROOT / "docs" / "index.html").read_text(encoding="utf-8")
@@ -71,3 +76,45 @@ def test_findable_by_search_engines() -> None:
     assert info["url"] == SITE
     assert info["author"]["name"] == "Daniel Heidary"
     assert (ROOT / "docs" / "CNAME").read_text(encoding="utf-8").strip() == "algobacktesting.com"
+
+
+def _sitemap_entries() -> list[tuple[str, str]]:
+    sitemap = (ROOT / "docs" / "sitemap.xml").read_text(encoding="utf-8")
+    return re.findall(r"<loc>([^<]+)</loc>\s*<lastmod>([^<]+)</lastmod>", sitemap)
+
+
+def test_sitemap_dates_are_real_days() -> None:
+    entries = _sitemap_entries()
+    sitemap = (ROOT / "docs" / "sitemap.xml").read_text(encoding="utf-8")
+    assert len(entries) == sitemap.count("<url>")
+    for loc, lastmod in entries:
+        assert loc.startswith(SITE), loc
+        assert date.fromisoformat(lastmod) <= date.today(), (loc, lastmod)
+
+
+def test_sitemap_dates_are_not_older_than_the_pages() -> None:
+    # Search engines use lastmod to decide when to read a page again, so a page committed after
+    # its sitemap date is read late. Needs the git history, which a shallow CI checkout lacks.
+    git = shutil.which("git")
+    if git is None:
+        pytest.skip("git is not installed")
+    shallow = subprocess.run(
+        [git, "rev-parse", "--is-shallow-repository"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if shallow.returncode != 0 or shallow.stdout.strip() != "false":
+        pytest.skip("needs the full git history")
+    for loc, lastmod in _sitemap_entries():
+        page = loc.removeprefix(SITE) or "index.html"
+        changed = subprocess.run(
+            [git, "log", "-1", "--format=%cs", "--", f"docs/{page}"],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout.strip()
+        assert changed, f"docs/{page} is not in the repository"
+        assert changed <= lastmod, f"{loc} changed on {changed}; its sitemap lastmod says {lastmod}"
