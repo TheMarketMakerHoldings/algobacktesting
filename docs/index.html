@@ -2771,7 +2771,8 @@ function edgeMonitor(old, live, alpha) {
   out.rate = fadeRate(old);
   out.floor = m ? st.mean * m + normInv(alpha) * st.sd * Math.sqrt(m) : NaN; // equation 3 at m trades
   out.maxLoss = maxQuantileLoss(st.mean, st.sd, alpha);
-  if (!(out.rate > 0)) { out.verdict = "unclear"; return out; }
+  // Without a single old loss there is no losing run to measure against, however clear the edge.
+  if (!(out.rate > 0)) { out.verdict = old.some(function (v) { return v < 0; }) ? "unclear" : "nolosses"; return out; }
   out.limit = Math.log(1 / alpha) / out.rate;
   out.probability = Math.exp(out.rate * lowest);
   var shift = normInv(1 - alpha / 2) * st.sd / Math.sqrt(n), lowered = fadeRate(old.map(function (v) { return v - shift; }));
@@ -4752,7 +4753,13 @@ function describeRule(rule) {
     } else if (r.verdict === "unclear") {
       setState(state, "idle", "Old record not clear enough");
       para("The old trades don't show an edge clearly enough to say what losing it would look like.", "lead");
-      para(r.limit > 0 ? "The early line is drawn as if their average were exact, which it may well not be. A longer old record would give a firm line." : "None of the old trades lost, so there is no line to draw.");
+      para("The early line is drawn as if their average were exact, which it may well not be. A longer old record would give a firm line.");
+    } else if (r.verdict === "nolosses") {
+      setState(state, "idle", "Old record never lost");
+      para("None of the old trades lost, so there is no losing run to measure the live ones against.", "lead");
+      var lost = live.filter(function (v) { return v < 0; }).length;
+      if (lost) para(whole(lost) + " of the " + whole(r.nLive) + " live trades lost.");
+      para("A record without a single loss is rare. It can hide a large loss that hasn't happened yet, such as one a wide or missing stop allows.");
     } else if (r.verdict === "faded") {
       setState(state, "fail", "Faded");
       para("The live trades have been worse than the old edge would do.", "lead");

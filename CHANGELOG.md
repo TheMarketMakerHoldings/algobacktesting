@@ -21,6 +21,10 @@ All notable changes are listed here. The format follows
 
 ### Fixed
 
+- Website: when every old trade won, the edge monitor said the old record didn't show an edge
+  clearly enough. It now says no old trade lost, counts the live losses, and notes that a record
+  without losses can hide a large one.
+- Website: the sitemap's dates were older than the pages; a test now keeps them current.
 - `return_stats` and the Sharpe ratios inside `probability_of_backtest_overfitting` and
   `column_sharpe_ratios` gave wrong answers at extreme magnitudes: returns near 1e200 overflowed
   when squared (a Sharpe ratio of 0 and NaN moments, or a PBO of 1.0 instead of 0.19, with no

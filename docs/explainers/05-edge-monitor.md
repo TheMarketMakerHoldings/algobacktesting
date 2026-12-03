@@ -63,6 +63,7 @@ The early line takes the old trades' average as exact. It isn't. So there is a s
 | Faded | Below both |
 | Old record not clear enough | The faded line can't be drawn |
 | No edge to lose | The old trades lose money on average |
+| Old record never lost | No old trade lost, so there is no losing run to measure against (R does not exist) |
 
 ## How good is it? (measured)
 

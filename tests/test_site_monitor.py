@@ -126,8 +126,10 @@ def monitor(old: list[float], live: list[float], alpha: float) -> dict[str, Any]
         out["floor"] = mean * len(live) + Z.inv_cdf(alpha) * sd * math.sqrt(len(live))
     d = x - mean
     out["correlation"] = (d[1:] * d[:-1]).sum() / (d * d).sum()
-    if rate is None:
-        out["verdict"] = "noedge" if mean <= 1e-12 * np.abs(x).max() else "unclear"
+    if rate is None and mean <= 1e-12 * np.abs(x).max():
+        out["verdict"] = "noedge"
+    elif rate is None:
+        out["verdict"] = "unclear" if (x < 0).any() else "nolosses"
     elif low is None:
         out["verdict"] = "unclear"
     elif run.min() <= -out["doubtLimit"]:
@@ -229,7 +231,7 @@ def test_hand_worked_cases(page: dict[str, Any]) -> None:
         "same",
         "noedge",
         "unclear",
-        "unclear",
+        "nolosses",  # every old trade won: no losing run to measure against
     ]
     # exp(-2R) 0.4 + exp(R) 0.6 = 1. With y = exp(R): 0.6 y^2 - 0.4 y - 0.4 = 0.
     y = (0.4 + math.sqrt(0.16 + 0.96)) / 1.2
