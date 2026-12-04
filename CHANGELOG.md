@@ -21,6 +21,10 @@ All notable changes are listed here. The format follows
 
 ### Fixed
 
+- Website: the quick check accepted a win ÷ loss ratio above 20 or more than 100,000 trades,
+  the limits its fields show, and then offered a share link that opened as "damaged". The form
+  and the link reader now use one check, so the form refuses those numbers with a clear message
+  and every quick check it shows can be shared. `tests/test_site_quick.py`.
 - Website: in files that write decimals with a comma (semicolon-separated European exports), a
   whole amount like "1.250" was read as 1.25 and a price like "1,085" as 1085. The file's other
   numbers now decide which mark is the decimal one, for trade files and bar files alike.

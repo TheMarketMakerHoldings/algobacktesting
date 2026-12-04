@@ -2913,6 +2913,16 @@ var SHARE_VERSION = "1";
 // Ten significant digits: enough that the recomputed verdict matches the sender's.
 function shareNumber(x) { return String(Number(Number(x).toPrecision(10))); }
 
+// The quick check's three numbers, within the ranges its form fields allow. The form and a
+// link's reader both use this, so every quick check the page shows can be shared and reopened.
+// Returns what is wrong, or "" when the numbers can be used.
+function quickError(winRatePct, rr, trades) {
+  if (!(winRatePct >= 1 && winRatePct <= 99)) return "Win rate must be between 1% and 99%.";
+  if (!(rr >= 0.1 && rr <= 20)) return "Average win ÷ average loss must be between 0.1 and 20.";
+  if (!(Number.isInteger(trades) && trades >= 10 && trades <= 100000)) return "Enter between 10 and 100,000 trades.";
+  return "";
+}
+
 // The fields of a list of trades that a link carries.
 function shareFromTrades(values, before, unit, setups) {
   var stats = statsFromTrades(values), sum = tradeSummary(values, before);
@@ -2959,8 +2969,8 @@ function decodeShare(fragment) {
     return Number.isInteger(v) && v >= lo && v <= hi ? v : NaN;
   }
   if (fields.k === "q") {
-    var q = { kind: "quick", winRatePct: real("w"), rr: real("rr"), trades: whole("n", 10, 100000), setups: whole("s", 1, 10000) };
-    if (!(q.winRatePct >= 1 && q.winRatePct <= 99) || !(q.rr >= 0.1 && q.rr <= 20) || !isFinite(q.trades) || !isFinite(q.setups)) return damaged;
+    var q = { kind: "quick", winRatePct: real("w"), rr: real("rr"), trades: real("n"), setups: whole("s", 1, 10000) };
+    if (quickError(q.winRatePct, q.rr, q.trades) || !isFinite(q.setups)) return damaged;
     return q;
   }
   if (fields.k !== "t") return damaged;
@@ -3827,9 +3837,8 @@ function checkIntro(mode, source) {
 
   function quickInput() {
     var w = +$("in-winrate").value, rr = +$("in-rr").value, n = Math.round(+$("in-trades").value);
-    if (!(w >= 1 && w <= 99)) return { error: "Win rate must be between 1% and 99%." };
-    if (!(rr > 0)) return { error: "Average win ÷ average loss must be above zero." };
-    if (!(n >= 10)) return { error: "Enter at least 10 trades." };
+    var problem = quickError(w, rr, n);
+    if (problem) return { error: problem };
     return { stats: statsFromWinRate(w / 100, rr), values: null, trades: n, unit: "R", digits: 2, winRate: w / 100, rr: rr, label: "Quick check" };
   }
 
