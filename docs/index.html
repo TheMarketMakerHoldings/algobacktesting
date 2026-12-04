@@ -1544,8 +1544,28 @@ function parseCsv(text) {
   };
 }
 
+// The decimal mark of a whole file: "," when its numbers are written "12,50" or "1.234,56" and
+// none "12.50" or "1,234.56", else "" (unknown, so each cell is read on its own). One file never
+// mixes the two, so the file decides cells that alone could be either: "1.250" and "1,250".
+// Only the first 5,000 rows are looked at, enough for any export and quick on a year of bars.
+function decimalMark(rows, delimiter) {
+  if (delimiter === ",") return "";
+  var comma = false, dot = false, i, j, r, t;
+  for (i = 0; i < rows.length && i < 5000; i++) {
+    r = rows[i];
+    for (j = 0; j < r.length; j++) {
+      t = String(r[j]).replace(/[\s$\u20ac\u00a3\u00a5()+\-\u2212]|USD|EUR|GBP/gi, "");
+      if (!/^\d[\d.,]*$/.test(t)) continue;
+      if (/^\d{1,3}(\.\d{3})+,\d+$|^\d+,(\d{1,2}|\d{4,})$|^0,\d+$/.test(t)) comma = true;
+      else if (/^\d{1,3}(,\d{3})+\.\d+$|^\d+\.(\d{1,2}|\d{4,})$|^0\.\d+$/.test(t)) dot = true;
+    }
+  }
+  return comma && !dot ? "," : "";
+}
+
 // A number from a money cell: "$1,234.50", "(25.00)", "-$12.50", "$-12.50", "1.234,56", "12.50-".
-function parseNumber(raw, delimiter) {
+// decimal is the file's decimal mark from decimalMark(): with ",", "1.250" is 1250 and "1,250" 1.25.
+function parseNumber(raw, delimiter, decimal) {
   var s = String(raw == null ? "" : raw).trim(), negative = false;
   if (!s) return NaN;
   s = s.replace(/[\u2212\u2012\u2013\u2014]/g, "-").replace(/[$\u20ac\u00a3\u00a5\s]|USD|EUR|GBP|CHF|CAD|AUD|JPY/gi, "").replace(/(\d)['\u2019](?=\d)/g, "$1");
@@ -1558,10 +1578,10 @@ function parseNumber(raw, delimiter) {
   if (lastDot >= 0 && lastComma >= 0) {
     s = lastComma > lastDot ? s.replace(/\./g, "").replace(",", ".") : s.replace(/,/g, "");
   } else if (lastComma >= 0) {
-    if (/^[1-9]\d{0,2}(,\d{3})+$/.test(s)) s = s.replace(/,/g, ""); // "0,125" is never thousands
+    if (decimal !== "," && /^[1-9]\d{0,2}(,\d{3})+$/.test(s)) s = s.replace(/,/g, ""); // "0,125" is never thousands
     else if (delimiter !== "," && /^\d+,\d+$/.test(s)) s = s.replace(",", ".");
     else return NaN;
-  } else if (/^[1-9]\d{0,2}(\.\d{3}){2,}$/.test(s)) {
+  } else if (decimal === "," ? /^[1-9]\d{0,2}(\.\d{3})+$/.test(s) : /^[1-9]\d{0,2}(\.\d{3}){2,}$/.test(s)) {
     s = s.replace(/\./g, "");
   }
   if (!/^(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(s)) return NaN;
@@ -1657,7 +1677,7 @@ function isTotalRow(row) {
 }
 
 // Blocks separated by blank lines; in each, the first row of mostly text cells is the header.
-function splitTables(rows, delimiter) {
+function splitTables(rows, delimiter, decimal) {
   var tables = [], block = [], waiting = null;
   function filled(r) { return r.filter(function (c) { return c !== ""; }).length; }
   function rowsOf(list) { return list.filter(function (r) { return filled(r) >= 2 && !isTotalRow(r); }); }
@@ -1668,9 +1688,9 @@ function splitTables(rows, delimiter) {
     var numbers = 0;
     return table.header.every(function (name, c) {
       var held = table.rows.filter(function (r) { return r[c] !== undefined && r[c] !== ""; });
-      var numeric = held.length && held.filter(function (r) { return isFinite(parseNumber(r[c], delimiter)); }).length >= held.length * 0.8;
+      var numeric = held.length && held.filter(function (r) { return isFinite(parseNumber(r[c], delimiter, decimal)); }).length >= held.length * 0.8;
       if (!numeric || first[c] === "") return true;
-      if (!isFinite(parseNumber(first[c], delimiter))) return false;
+      if (!isFinite(parseNumber(first[c], delimiter, decimal))) return false;
       return ++numbers > 0;
     }) && numbers > 0;
   }
@@ -1682,21 +1702,21 @@ function splitTables(rows, delimiter) {
       return;
     }
     // A blank line right after a header: the next block is its rows.
-    if (block.length && waiting && block[0].length === waiting.header.length && block[0].some(function (c) { return isFinite(parseNumber(c, delimiter)); })) {
+    if (block.length && waiting && block[0].length === waiting.header.length && block[0].some(function (c) { return isFinite(parseNumber(c, delimiter, decimal)); })) {
       var own = rowsOf(block);
-      if (own.length) tables.push({ title: waiting.title, header: waiting.header, rows: own, delimiter: delimiter });
+      if (own.length) tables.push({ title: waiting.title, header: waiting.header, rows: own, delimiter: delimiter, decimal: decimal });
       block = []; waiting = null;
       return;
     }
     for (i = 0; i < block.length; i++) {
       var cells = block[i].filter(function (c) { return c !== ""; });
       if (cells.length === 1 && h < 0) { title = cells[0]; continue; }
-      var texty = cells.filter(function (c) { return !isFinite(parseNumber(c, delimiter)); }).length;
+      var texty = cells.filter(function (c) { return !isFinite(parseNumber(c, delimiter, decimal)); }).length;
       if (cells.length >= 2 && texty >= Math.max(2, cells.length * 0.6)) { h = i; break; }
     }
     if (h >= 0) {
       var data = rowsOf(block.slice(h + 1));
-      if (data.length) tables.push({ title: title, header: block[h], rows: data, delimiter: delimiter });
+      if (data.length) tables.push({ title: title, header: block[h], rows: data, delimiter: delimiter, decimal: decimal });
       waiting = data.length ? null : { title: title, header: block[h] };
     }
     block = [];
@@ -1721,11 +1741,11 @@ function distinctValues(rows, col) {
 }
 
 // Which column holds what. Every choice is shown to the user, who can change the P&L column.
-function detectColumns(header, rows, delimiter) {
+function detectColumns(header, rows, delimiter, decimal) {
   var keys = header.map(headerKey), cols = { keys: keys }, i, best = 0;
   cols.numeric = [];
   for (i = 0; i < keys.length; i++) {
-    var numbers = rows.filter(function (r) { return isFinite(parseNumber(r[i], delimiter)); }).length;
+    var numbers = rows.filter(function (r) { return isFinite(parseNumber(r[i], delimiter, decimal)); }).length;
     if (keys[i] && numbers >= Math.max(1, rows.length * 0.5)) cols.numeric.push(i);
   }
   cols.pnl = -1;
@@ -1821,11 +1841,12 @@ function guessPlatform(keys) {
 
 // The table to use: one with a trade P&L column, else one with fills to pair, most rows first.
 function readExport(text) {
-  var parsed = parseCsv(text), tables = splitTables(parsed.rows, parsed.delimiter), best = null;
+  var parsed = parseCsv(text), decimal = decimalMark(parsed.rows, parsed.delimiter);
+  var tables = splitTables(parsed.rows, parsed.delimiter, decimal), best = null;
   tables.forEach(function (t) {
     t.dayFirst = isoDates(t.rows);
     joinDateAndTime(t.header, t.rows);
-    t.cols = detectColumns(t.header, t.rows, parsed.delimiter);
+    t.cols = detectColumns(t.header, t.rows, parsed.delimiter, decimal);
     t.kind = t.cols.pnl >= 0 ? "pnl" : t.cols.fills ? "fills" : "none";
     t.score = (t.kind === "pnl" ? 2e6 : t.kind === "fills" ? 1e6 : 0) + t.rows.length;
     if (t.kind !== "none" && (!best || t.score > best.score)) best = t;
@@ -1877,17 +1898,17 @@ function tradesFromTable(table, opt) {
   table.rows.forEach(function (r, i) {
     if (legs >= 0 && !/^exit/i.test(r[legs])) return; // the entry row repeats the trade's result
     if (!matchesFilter(filterRow(table, r, opt.filter, entryRows), opt.filter)) return;
-    var raw = r[opt.pnl], value = parseNumber(raw, table.delimiter);
+    var raw = r[opt.pnl], value = parseNumber(raw, table.delimiter, table.decimal);
     if (!isFinite(value)) { skipped++; return; }
     if (/\$/.test(raw)) dollars = true;
     else if (!currency) currency = (/[\u20ac\u00a3\u00a5]/.exec(raw) || [""])[0];
     var fee = 0;
     (opt.fees || []).forEach(function (c) {
-      var f = parseNumber(r[c], table.delimiter);
+      var f = parseNumber(r[c], table.delimiter, table.decimal);
       if (isFinite(f)) fee += Math.abs(f);
     });
     if (each) {
-      var size = qtyCol >= 0 ? Math.abs(parseNumber(r[qtyCol], table.delimiter)) : 1;
+      var size = qtyCol >= 0 ? Math.abs(parseNumber(r[qtyCol], table.delimiter, table.decimal)) : 1;
       // Rows of one position are fills, so each is only half of a contract's way in and out.
       fee += each * (size > 0 ? size : 1) * (opt.group >= 0 && r[opt.group] ? 0.5 : 1);
     }
@@ -1937,10 +1958,10 @@ function contractMultiplier(symbol, type) {
 
 // Pair buys and sells first in, first out. A trade ends each time a position returns to flat.
 function fifoTrades(table, cols, filter, feeEach) {
-  var each = feeEach > 0 ? feeEach : 0, feeTotal = 0, fills = [], skipped = 0, unknown = false, delimiter = table.delimiter;
+  var each = feeEach > 0 ? feeEach : 0, feeTotal = 0, fills = [], skipped = 0, unknown = false, delimiter = table.delimiter, decimal = table.decimal;
   table.rows.forEach(function (r, i) {
     if (!matchesFilter(r, filter)) return;
-    var rawQty = String(r[cols.qty] || "").trim(), q = parseNumber(rawQty, delimiter), p = parseNumber(r[cols.price], delimiter);
+    var rawQty = String(r[cols.qty] || "").trim(), q = parseNumber(rawQty, delimiter, decimal), p = parseNumber(r[cols.price], delimiter, decimal);
     if (!isFinite(q) || !isFinite(p) || q === 0) { skipped++; return; }
     if (!/^[+-]/.test(rawQty)) {
       var side = cols.side >= 0 ? String(r[cols.side]).toUpperCase() : "";
@@ -2186,6 +2207,7 @@ function parseBars(text) {
   var limit = Math.max(c.time, c.date, c.clock, c.offset, c.o, c.h, c.l, c.c, c.symbol, c.volume) + 1, bars = [], symbols = {};
   // Dates written day first (25/06/2026), as in trade files: the first date that can only be read
   // one way decides.
+  var decimal = decimalMark(lines.slice(start, start + 5000).map(function (line) { return splitLine(line, delimiter, limit); }), delimiter);
   var dateCol = c.date >= 0 ? c.date : c.time, order = 0;
   for (i = start; i < lines.length && !order; i++) if (lines[i]) order = dateOrder(splitLine(lines[i], delimiter, dateCol + 1)[dateCol]);
   for (i = start; i < lines.length; i++) {
@@ -2194,13 +2216,13 @@ function parseBars(text) {
     // Date in one column, time in another (Sierra Chart, TradeStation).
     if (c.date >= 0 && c.clock >= 0 && /^\d{1,2}:\d{2}/.test(r[c.clock] || "")) when = r[c.date] + " " + r[c.clock];
     var stamp = readStamp(order > 0 ? isoDate(when) : when, c.offset >= 0 ? r[c.offset] : undefined);
-    var o = parseNumber(r[c.o], delimiter), h = parseNumber(r[c.h], delimiter);
-    var l = parseNumber(r[c.l], delimiter), cl = parseNumber(r[c.c], delimiter);
+    var o = parseNumber(r[c.o], delimiter, decimal), h = parseNumber(r[c.h], delimiter, decimal);
+    var l = parseNumber(r[c.l], delimiter, decimal), cl = parseNumber(r[c.c], delimiter, decimal);
     if (!isFinite(stamp.clock) || !isFinite(o) || !isFinite(h) || !isFinite(l) || !isFinite(cl)) continue;
     var sym = c.symbol >= 0 ? r[c.symbol] || "" : "";
     symbols[sym] = (symbols[sym] || 0) + 1;
     var bar = { clock: stamp.clock, utc: stamp.utc, o: o, h: h, l: l, c: cl, symbol: sym };
-    if (c.volume >= 0) bar.v = parseNumber(r[c.volume], delimiter);
+    if (c.volume >= 0) bar.v = parseNumber(r[c.volume], delimiter, decimal);
     bars.push(bar);
   }
   if (!bars.length) return null;
@@ -2217,7 +2239,7 @@ function parseBars(text) {
 // Entries from the imported trade file: time, side, price and size of each trade, plus how it
 // actually ended. Fills that share a position ID are one trade, entered at the first fill.
 function tradeEntries(table, filter) {
-  var keys = table.cols.keys, d = table.delimiter, col = function (re) { return findColumn(keys, re); };
+  var keys = table.cols.keys, d = table.delimiter, dm = table.decimal, col = function (re) { return findColumn(keys, re); };
   var c = {
     entryTime: col(/^(enteredat|entrytime|entrydate|entrydatetime|opentime|openedat|opened|timeopened)$/),
     exitTime: col(/^(exitedat|exittime|exitdate|exitdatetime|closetime|closedat|closed|timeclosed)$/),
@@ -2253,22 +2275,22 @@ function tradeEntries(table, filter) {
       var en = legsByTrade[id].entry, ex = legsByTrade[id].exit;
       if (!en || !ex || !matchesFilter(filter && filter.col !== cols.legs ? en : ex, filter)) return;
       var side = /long/i.test(en[cols.legs]) ? 1 : /short/i.test(en[cols.legs]) ? -1 : 0;
-      var entry = readStamp(en[cols.time]), price = parseNumber(en[cols.price], d);
+      var entry = readStamp(en[cols.time]), price = parseNumber(en[cols.price], d, dm);
       if (!side || !isFinite(entry.clock) || !isFinite(price)) return;
       entries.push({
-        entry: entry, exit: readStamp(ex[cols.time]), side: side, entryPrice: price, exitPrice: parseNumber(ex[cols.price], d),
-        qty: cols.qty >= 0 ? Math.abs(parseNumber(en[cols.qty], d)) || 1 : 1, symbol: cols.symbol >= 0 ? en[cols.symbol] : ''
+        entry: entry, exit: readStamp(ex[cols.time]), side: side, entryPrice: price, exitPrice: parseNumber(ex[cols.price], d, dm),
+        qty: cols.qty >= 0 ? Math.abs(parseNumber(en[cols.qty], d, dm)) || 1 : 1, symbol: cols.symbol >= 0 ? en[cols.symbol] : ''
       });
     });
   } else if (c.group >= 0 && c.time >= 0 && c.price >= 0 && c.side >= 0) {
     var byPos = {}, order = [];
     table.rows.forEach(function (r) {
       if (!matchesFilter(r, filter) || !r[c.group]) return;
-      var stamp = readStamp(r[c.time]), price = parseNumber(r[c.price], d);
+      var stamp = readStamp(r[c.time]), price = parseNumber(r[c.price], d, dm);
       if (!isFinite(stamp.clock) || !isFinite(price)) return;
       var key = r[c.group];
       if (!byPos[key]) { byPos[key] = []; order.push(key); }
-      byPos[key].push({ stamp: stamp, price: price, side: sideOf(r[c.side]), qty: Math.abs(parseNumber(r[c.qty], d)) || 1, symbol: c.symbol >= 0 ? r[c.symbol] : "" });
+      byPos[key].push({ stamp: stamp, price: price, side: sideOf(r[c.side]), qty: Math.abs(parseNumber(r[c.qty], d, dm)) || 1, symbol: c.symbol >= 0 ? r[c.symbol] : "" });
     });
     order.forEach(function (key) {
       var fills = byPos[key].sort(function (a, b) { return a.stamp.clock - b.stamp.clock; }), first = fills[0], last = fills[fills.length - 1];
@@ -2280,22 +2302,22 @@ function tradeEntries(table, filter) {
     table.rows.forEach(function (r) {
       if (!matchesFilter(r, filter)) return;
       var buy = readStamp(r[cols.bought]), sell = readStamp(r[cols.sold]), side = buy.clock < sell.clock ? 1 : buy.clock > sell.clock ? -1 : 0;
-      var bp = parseNumber(r[c.buyPrice], d), sp = parseNumber(r[c.sellPrice], d);
+      var bp = parseNumber(r[c.buyPrice], d, dm), sp = parseNumber(r[c.sellPrice], d, dm);
       if (!side || !isFinite(bp) || !isFinite(sp)) return;
       entries.push({
         entry: side > 0 ? buy : sell, exit: side > 0 ? sell : buy, side: side, entryPrice: side > 0 ? bp : sp, exitPrice: side > 0 ? sp : bp,
-        qty: c.qty >= 0 ? Math.abs(parseNumber(r[c.qty], d)) || 1 : 1, symbol: c.symbol >= 0 ? r[c.symbol] : ""
+        qty: c.qty >= 0 ? Math.abs(parseNumber(r[c.qty], d, dm)) || 1 : 1, symbol: c.symbol >= 0 ? r[c.symbol] : ""
       });
     });
   } else if (c.entryTime >= 0 && c.entryPrice >= 0 && c.side >= 0) {
     table.rows.forEach(function (r) {
       if (!matchesFilter(r, filter)) return;
-      var side = sideOf(r[c.side]), entry = readStamp(r[c.entryTime]), price = parseNumber(r[c.entryPrice], d);
+      var side = sideOf(r[c.side]), entry = readStamp(r[c.entryTime]), price = parseNumber(r[c.entryPrice], d, dm);
       if (!side || !isFinite(entry.clock) || !isFinite(price)) return;
       entries.push({
         entry: entry, exit: c.exitTime >= 0 ? readStamp(r[c.exitTime]) : { clock: NaN, utc: NaN },
-        side: side, entryPrice: price, exitPrice: c.exitPrice >= 0 ? parseNumber(r[c.exitPrice], d) : NaN,
-        qty: c.qty >= 0 ? Math.abs(parseNumber(r[c.qty], d)) || 1 : 1, symbol: c.symbol >= 0 ? r[c.symbol] : ""
+        side: side, entryPrice: price, exitPrice: c.exitPrice >= 0 ? parseNumber(r[c.exitPrice], d, dm) : NaN,
+        qty: c.qty >= 0 ? Math.abs(parseNumber(r[c.qty], d, dm)) || 1 : 1, symbol: c.symbol >= 0 ? r[c.symbol] : ""
       });
     });
   }
@@ -3537,6 +3559,20 @@ function describeRule(rule) {
 }
 /* build:end */
 
+/* intro:start */
+// The line under the check's headline: what the numbers below are about.
+function checkIntro(mode, source) {
+  if (mode === "shared") return "Someone shared this result with you. You can check your own trades the same way, free.";
+  if (mode === "built") return "These are the trades from the rule you wrote in the strategy builder.";
+  if (mode === "import" && source && !source.example) {
+    return source.table ? "Your file is loaded. It stays on this device: nothing is uploaded." : "That file could not be used. The reason is below.";
+  }
+  if (mode === "paste") return "Paste the profit or loss of each trade. It stays on this device: nothing is uploaded.";
+  if (mode === "quick") return "A quick estimate from three numbers. Example numbers are filled in: type your own.";
+  return "Synthetic example loaded. Drop in your own trades to replace it.";
+}
+/* intro:end */
+
 (function () {
   "use strict";
   function $(id) { return document.getElementById(id); }
@@ -3804,6 +3840,7 @@ function describeRule(rule) {
   function signClass(v) { return v > 0 ? "pos" : v < 0 ? "neg" : ""; }
 
   function update() {
+    $("check-intro").textContent = checkIntro(mode, source);
     var s = mode === "import" ? importInput() : mode === "paste" ? pasteInput() : mode === "shared" ? sharedInput()
       : mode === "built" ? builtInput() : quickInput();
     var n = setups(), err = $("calc-error"), verdict = $("out-verdict"), noTrades = mode === "quick" || mode === "shared";
@@ -5178,9 +5215,6 @@ function describeRule(rule) {
     });
     $("pane-shared").hidden = next !== "shared"; // reached only from a shared link
     $("pane-built").hidden = next !== "built"; // reached only from the strategy builder
-    $("check-intro").textContent = next === "shared" ? "Someone shared this result with you. You can check your own trades the same way, free."
-      : next === "built" ? "These are the trades from the rule you wrote in the strategy builder."
-      : "Synthetic example loaded. Drop in your own trades to replace it.";
     if (next !== "quick" && next !== "shared" && chartMode === "proof" && !$("chart-proof").dataset.chosen) setChart("equity", true);
     update();
   }

@@ -69,6 +69,22 @@ FILES: list[tuple[str, str, dict[str, Any]]] = [
         },
     ),
     (
+        "German export: a whole-euro 1.250 is 1,250 when the file writes decimals with commas",
+        "Exit time;Profit\n01.06.2026 09:40:00;1.250 \N{EURO SIGN}\n"
+        "25.06.2026 14:05:00;-12,25 \N{EURO SIGN}\n",
+        {"values": [1250, -12.25]},
+    ),
+    (
+        "comma decimals: 1,085 is one and 85 thousandths, not 1,085",
+        "Symbol;Profit\n6E;1,085\n6E;-0,50\n",
+        {"values": [1.085, -0.5]},
+    ),
+    (
+        "dot decimals with semicolons: 1.250 stays one and a quarter",
+        "Symbol;Profit\nES;1.250\nES;-12.50\n",
+        {"values": [1.25, -12.5]},
+    ),
+    (
         "every line ended with two carriage returns",
         "Exit time,P&L\r\r\n6/1/2026 9:31,10\r\r\n6/2/2026 9:31,-5\r\r\n",
         {"values": [10, -5]},
@@ -92,6 +108,15 @@ BARS: list[tuple[str, str, list[list[Any]]]] = [
         "day-first bars",
         "Date,Time,Open,High,Low,Close\n01/06/2026,09:30,1,2,1,2\n25/06/2026,09:30,2,3,2,3\n",
         [[_ms(2026, 6, 1, 9, 30), None, 1, 2], [_ms(2026, 6, 25, 9, 30), None, 2, 3]],
+    ),
+    (
+        "euro FX bars with comma decimals: a price of 1,085 is not 1085",
+        "Date;Time;Open;High;Low;Close\n01.06.2026;09:30;1,085;1,0855;1,0845;1,085\n"
+        "01.06.2026;09:31;1,085;1,086;1,085;1,0855\n",
+        [
+            [_ms(2026, 6, 1, 9, 30), None, 1.085, 1.085],
+            [_ms(2026, 6, 1, 9, 31), None, 1.085, 1.0855],
+        ],
     ),
     (
         "a UTC offset of whole hours",

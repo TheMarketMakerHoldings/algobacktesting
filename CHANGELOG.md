@@ -21,6 +21,11 @@ All notable changes are listed here. The format follows
 
 ### Fixed
 
+- Website: in files that write decimals with a comma (semicolon-separated European exports), a
+  whole amount like "1.250" was read as 1.25 and a price like "1,085" as 1085. The file's other
+  numbers now decide which mark is the decimal one, for trade files and bar files alike.
+- Website: the line under the check's headline said "Synthetic example loaded" after a visitor
+  loaded their own file, pasted trades or used the quick estimate. It now says what is loaded.
 - Website: when every old trade won, the edge monitor said the old record didn't show an edge
   clearly enough. It now says no old trade lost, counts the live losses, and notes that a record
   without losses can hide a large one.
