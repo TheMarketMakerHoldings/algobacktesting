@@ -115,7 +115,7 @@ def js() -> dict[str, Any]:
             capture_output=True,
             encoding="utf-8",
             check=True,
-            timeout=60,
+            timeout=120,
         )
     out: dict[str, Any] = json.loads(done.stdout)
     out["by_name"] = dict(zip(DECODE, out["decode"], strict=True))

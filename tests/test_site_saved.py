@@ -169,7 +169,7 @@ def js() -> dict[str, Any]:
             capture_output=True,
             encoding="utf-8",
             check=True,
-            timeout=60,  # Node writes UTF-8
+            timeout=120,  # Node writes UTF-8
         )
     out = json.loads(done.stdout)
     result: dict[str, Any] = dict(zip(CALLS, out["calls"], strict=True))

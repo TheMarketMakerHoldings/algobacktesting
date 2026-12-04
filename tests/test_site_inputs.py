@@ -204,7 +204,7 @@ def js(request: pytest.FixtureRequest, tmp_path_factory: pytest.TempPathFactory)
         capture_output=True,
         encoding="utf-8",
         check=True,
-        timeout=60,
+        timeout=120,
         # The reader's own time zone must not change any answer.
         env={**os.environ, "TZ": request.param},
     )

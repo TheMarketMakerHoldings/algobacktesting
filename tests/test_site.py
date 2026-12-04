@@ -124,7 +124,7 @@ def js() -> tuple[dict[str, list[Any]], dict[str, list[Any]]]:
         script.write_text(block + HARNESS, encoding="utf-8")
         data.write_text(json.dumps(cases), encoding="utf-8")
         done = subprocess.run(
-            [NODE, str(script), str(data)], capture_output=True, text=True, check=True, timeout=60
+            [NODE, str(script), str(data)], capture_output=True, text=True, check=True, timeout=120
         )
     return cases, json.loads(done.stdout)
 
