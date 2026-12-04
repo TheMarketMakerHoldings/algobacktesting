@@ -1950,7 +1950,7 @@ var FUTURES_MULTIPLIER = {
 function contractMultiplier(symbol, type) {
   var t = String(type || "").toUpperCase();
   if (t === "CALL" || t === "PUT") return { mult: 100, known: true };
-  // "/ESU26" (thinkorswim) and "ESU6" (most futures platforms): no US share has a digit in its symbol.
+  // ESU26 with a slash in front (thinkorswim) and "ESU6" (most futures platforms): no US share has a digit in its symbol.
   var m = /^\/?([A-Z0-9]{1,4}?)[FGHJKMNQUVXZ]\d{1,2}(?::.*)?$/.exec(String(symbol || "").toUpperCase().trim());
   if (!m || t === "STOCK" || t === "ETF") return { mult: 1, known: true, share: true };
   return FUTURES_MULTIPLIER[m[1]] ? { mult: FUTURES_MULTIPLIER[m[1]], known: true } : { mult: 1, known: false };
@@ -2113,7 +2113,7 @@ function tradesForBars(entries, barRoot, pick) {
   return { entries: kept, root: root || barRoot, left: entries.length - kept.length };
 }
 
-// "ESU6", "MNQZ25", "ES 09-26", "/MESU26:XCME", "NQ.FUT" -> the root, or "" if unknown.
+// "ESU6", "MNQZ25", "ES 09-26", MESU26:XCME with a slash in front, "NQ.FUT" -> the root, or "" if unknown.
 function instrumentRoot(symbol) {
   var s = String(symbol || "").toUpperCase().trim().replace(/^\//, "");
   var roots = Object.keys(INSTRUMENTS).sort(function (a, b) { return b.length - a.length; });
@@ -3170,7 +3170,7 @@ function addNewYork(bars) {
 }
 function barClock(bar, newYork) { return newYork ? bar.ny : bar.clock; }
 
-// The market a contract symbol belongs to: "NQU6", "MNQZ25", "/ESH26:XCME" and "ES 09-26" give the
+// The market a contract symbol belongs to: "NQU6", "MNQZ25", ESH26:XCME with a slash in front and "ES 09-26" give the
 // letters before the month; anything else is its own market. "" for a spread between two contracts.
 function contractMarket(symbol) {
   var s = String(symbol || "").toUpperCase().trim().replace(/^\//, ""), m;
@@ -4105,7 +4105,7 @@ function checkIntro(mode, source) {
     var sel = $("lab-instrument");
     addOption(sel, "auto", "From your files");
     Object.keys(INSTRUMENTS).sort().forEach(function (k) {
-      addOption(sel, k, k + " · tick " + INSTRUMENTS[k].tick + " · $" + INSTRUMENTS[k].point + "/pt");
+      addOption(sel, k, k + " · tick " + INSTRUMENTS[k].tick + " · $" + INSTRUMENTS[k].point + " a point");
     });
   })();
 
@@ -4343,7 +4343,7 @@ function checkIntro(mode, source) {
     var sel = $("b-instrument");
     addOption(sel, "auto", "From the bar file");
     Object.keys(INSTRUMENTS).sort().forEach(function (k) {
-      addOption(sel, k, k + " · tick " + INSTRUMENTS[k].tick + " · $" + INSTRUMENTS[k].point + "/pt");
+      addOption(sel, k, k + " · tick " + INSTRUMENTS[k].tick + " · $" + INSTRUMENTS[k].point + " a point");
     });
   })();
 

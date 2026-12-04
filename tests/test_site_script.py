@@ -39,3 +39,12 @@ def test_every_id_the_script_uses_exists() -> None:
     present = set(re.findall(r"\bid=\"([^\"]+)\"", html))
     assert used, "the script looks elements up by id"
     assert used <= present, f"missing from the page: {sorted(used - present)}"
+
+
+def test_no_quoted_string_looks_like_a_page_address() -> None:
+    # Google reads quoted strings in a page's script that start with a slash as links, and reports
+    # the ones that are not pages (it found "/MESU26:XCME" in a comment and called it a 404).
+    html = (ROOT / "docs" / "index.html").read_text(encoding="utf-8")
+    script = html[html.index("<script>") :]
+    found = re.findall(r"[\"'](/[A-Za-z0-9][^\"'\s<>]*)[\"']", script)
+    assert found == [], f"quoted strings that look like addresses: {found}"
