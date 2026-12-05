@@ -243,6 +243,31 @@ main h1:focus, main h2:focus { outline: none; }
 .tick { fill: var(--ink-2); font: 400 12px var(--sans); }
 .you { fill: none; stroke: var(--navy); stroke-width: 2.5; stroke-linejoin: round; }
 .luck { fill: none; stroke: var(--accent-bright); stroke-width: 2; stroke-dasharray: 6 5; }
+.audit-report h4 { font: 600 1.05rem/1.3 var(--display); color: var(--navy); margin-top: 8px; }
+.audit-report .stats th[scope="row"] { text-align: left; }
+.audit-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 20px; align-items: center; padding: 22px 24px; border-bottom: 1px solid var(--line); }
+.audit-kicker { font: 700 12px/1 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--slate); }
+.audit-id h3 { font: 600 clamp(1.3rem, 3vw, 1.7rem)/1.2 var(--display); color: var(--navy); margin: 8px 0 4px; overflow-wrap: anywhere; }
+.audit-stamp { display: inline-block; margin-top: 12px; padding: 6px 12px; border: 2px solid currentColor; border-radius: 6px; font: 800 13px/1 var(--sans); letter-spacing: .1em; text-transform: uppercase; transform: rotate(-2deg); }
+.audit-grade { display: grid; justify-items: center; gap: 2px; min-width: 120px; padding: 14px 18px; border-radius: 14px; border: 2px solid currentColor; }
+.audit-grade strong { font: 700 72px/1 var(--display); }
+.audit-grade .k, .audit-grade .sub { color: var(--ink-2); }
+.pass { color: var(--gain); } .wait { color: var(--wait); } .fail { color: var(--loss); }
+.audit-bars { display: grid; gap: 10px; }
+.audit-bar { display: grid; grid-template-columns: 7.5em minmax(0, 1fr) 4em; grid-template-areas: "n track v" ". need need"; gap: 2px 12px; align-items: center; }
+.audit-bar .n { grid-area: n; color: var(--ink-2); font-size: 14px; }
+.audit-bar.on .n, .audit-bar.on .v { color: var(--navy); font-weight: 700; }
+.audit-bar .track { grid-area: track; height: 18px; border-radius: 4px; background: var(--raised); overflow: hidden; }
+.audit-bar .fill { display: block; height: 100%; background: currentColor; border-radius: 4px; }
+.audit-bar .v { grid-area: v; text-align: right; font-variant-numeric: tabular-nums; }
+.audit-bar .need { grid-area: need; font-size: 12px; color: var(--slate); }
+.audit-flags { display: grid; gap: 8px; }
+.audit-flags p { padding: 12px 14px; border-radius: 10px; border-left: 4px solid; background: var(--raised); color: var(--ink); font-size: 15px; }
+.audit-flags .warn { border-color: var(--loss); }
+.audit-flags .note { border-color: var(--wait); }
+.audit-flags .ok { border-color: var(--gain); }
+@media (max-width: 560px) { .audit-top { grid-template-columns: minmax(0, 1fr); } .audit-grade { justify-self: start; } }
+.audit-actions { padding-top: 0; }
 #monitor { overflow-anchor: none; } /* its numbers fill in above the chart, which must not move the page */
 .mon-curve { fill: none; stroke: var(--slate); stroke-width: 2; stroke-dasharray: 2 5; }
 .mon-early { stroke: var(--wait); stroke-width: 1.5; stroke-dasharray: 6 4; }
@@ -449,6 +474,14 @@ pre { margin: 0; padding: 18px 20px; overflow-x: auto; border-radius: 14px; back
   .stats th, .stats td { padding: 1.6mm 0; }
   a { color: #000; text-decoration: none; }
   .draw, .late { opacity: 1 !important; animation: none !important; }
+  body[data-print="audit"] main > #check { display: none !important; }
+  body[data-print="audit"] main > #audit { display: block !important; padding: 0; }
+  body[data-print="audit"] #audit .section-head, body[data-print="audit"] .audit-controls, body[data-print="audit"] .audit-actions { display: none !important; }
+  .audit-report, .audit-report * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .audit-report .card-body { display: block; }
+  .audit-report .card-body > * + * { margin-top: 3mm; }
+  .audit-bar, .audit-flags p { break-inside: avoid; }
+  .audit-bar .track, .audit-flags p { background: #eee; }
 }
 
 @media (max-width: 1180px) {
@@ -498,6 +531,7 @@ pre { margin: 0; padding: 18px 20px; overflow-x: auto; border-radius: 14px; back
         <li><a href="#timing"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l3 2M12 3a9 9 0 100 18 9 9 0 000-18z"/></svg>Best hours</a></li>
         <li><a href="#compare"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Compare</a></li>
         <li><a href="#monitor"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13h4l3-8 4 14 3-6h4"/></svg>Edge monitor</a></li>
+        <li><a href="#audit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6"/></svg>Strategy audit</a></li>
         <li><a href="#lab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16M9 5v4M15 10v4M7 15v4"/></svg>Stop lab</a></li>
         <li><a href="#builder"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3"/></svg>Strategy builder</a></li>
       </ul>
@@ -795,6 +829,26 @@ pre { margin: 0; padding: 18px 20px; overflow-x: auto; border-radius: 14px; back
           <p class="note">Assumes trades don't affect each other, and starts the live result at zero. A fall from a profit counts only below that start. An edge cut in half usually stays inside both lines, so "within range" is not proof it is intact.</p>
         </div>
       </div>
+    </div>
+  </section>
+
+  <section class="section" id="audit" aria-labelledby="audit-title">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="audit-title">Would this record <em>hold up?</em></h2>
+        <p>One fixed report on a strategy's trades, yours or one someone is selling: how likely its edge is real once every version tried is counted, what it rests on, and whether it is fading.</p>
+      </div>
+      <div class="card audit-controls">
+        <div class="card-body">
+          <div class="row3">
+            <label class="field"><span>Versions tried before this one</span><input type="number" id="audit-tries" min="1" max="100000" step="1" placeholder="Unknown" inputmode="numeric"></label>
+            <label class="field"><span>Live since (optional)</span><input type="date" id="audit-live"></label>
+            <div class="field"><span>&nbsp;</span><button type="button" class="pill main" id="audit-make">Make the report</button></div>
+          </div>
+          <p class="note" id="audit-note">Uses the trades now in the check. Nothing is uploaded.</p>
+        </div>
+      </div>
+      <article class="card audit-report" id="audit-report" hidden aria-live="polite"></article>
     </div>
   </section>
 
@@ -2808,6 +2862,72 @@ function inTimeOrder(times, n) {
 }
 /* monitor:end */
 
+/* audit:start */
+// A strategy audit: one fixed report from a list of trades. Pure function, checked in
+// tests/test_site_audit.py. It adds no statistics of its own: every probability is
+// edgeProbability, tradesNeeded, compareGroups or edgeMonitor from the blocks above.
+var AUDIT_TRIES = [1, 5, 20, 100];
+function auditReport(values, times, opts) {
+  var n = values.length, i, st = statsFromTrades(values), sum = tradeSummary(values), flags = [];
+  var dated = inTimeOrder(times, n), tried = opts && opts.tries >= 1 ? Math.round(opts.tries) : 0;
+  var list = AUDIT_TRIES.slice();
+  if (tried && list.indexOf(tried) < 0) list.push(tried);
+  list.sort(function (a, b) { return a - b; });
+  var out = {
+    n: n, stats: st, summary: sum, dated: dated, tried: tried,
+    first: dated ? times[0] : NaN, last: dated ? times[n - 1] : NaN,
+    sensitivity: list.map(function (k) {
+      return { tries: k, probability: st.sd > 0 ? edgeProbability(st, n, k) : NaN, needed: tradesNeeded(st, k, 0.95) };
+    }),
+    years: [], halves: null, monitor: null, top: null, flags: flags
+  };
+  // What the profit rests on: the best 5% of trades taken away.
+  var k = Math.max(1, Math.ceil(n * 0.05)), sorted = values.slice().sort(function (a, b) { return b - a; }), best = 0;
+  for (i = 0; i < k; i++) best += sorted[i];
+  out.top = { count: k, sum: best, without: sum.total - best };
+  if (dated) {
+    var byYear = {};
+    for (i = 0; i < n; i++) {
+      var y = new Date(times[i]).getUTCFullYear();
+      if (!byYear[y]) byYear[y] = { year: y, n: 0, total: 0 };
+      byYear[y].n++;
+      byYear[y].total += values[i];
+    }
+    out.years = Object.keys(byYear).sort().map(function (key) { return byYear[key]; });
+  }
+  var h = olderNewer(values, times);
+  if (h) {
+    var c = compareGroups(h[0].values, h[1].values);
+    out.halves = { older: statsFromTrades(h[0].values).mean, newer: statsFromTrades(h[1].values).mean, weakened: c.probABetter, first: h[0].first, middle: h[1].first, last: h[1].last };
+  }
+  var from = opts && opts.liveFrom >= 0 ? opts.liveFrom : -1;
+  if (from >= MONITOR_MIN_OLD && from < n) out.monitor = edgeMonitor(values.slice(0, from), values.slice(from), 0.05);
+  // Plain findings, worst first. Each is a fact about the file, not a forecast.
+  if (!(st.mean > 0)) flags.push({ level: "warn", text: "The trades lose money on average, so there is no edge to prove." });
+  if (out.monitor && out.monitor.verdict === "faded") flags.push({ level: "warn", text: "The live trades have fallen below the faded line: worse than the earlier edge would do." });
+  if (sum.total > 0 && out.top.without <= 0) flags.push({ level: "warn", text: "Without its best " + k + (k === 1 ? " trade" : " trades") + " (the top 5%), the record loses money." });
+  if (out.years.length > 1 && sum.total > 0) {
+    var top = out.years.reduce(function (a, b) { return b.total > a.total ? b : a; });
+    if (top.total > sum.total) flags.push({ level: "warn", text: top.year + " made more than the whole record: the other years lost money together." });
+  }
+  if (out.halves && out.halves.weakened >= 0.95) flags.push({ level: "warn", text: "The newer half of the trades is weaker than the older half, beyond what chance explains (" + Math.round(out.halves.weakened * 100) + "%)." });
+  else if (out.halves && out.halves.weakened >= 0.8) flags.push({ level: "note", text: "The newer half of the trades leans weaker than the older half (" + Math.round(out.halves.weakened * 100) + "%), not proven." });
+  if (out.monitor && out.monitor.verdict === "strained") flags.push({ level: "note", text: "The live trades are below the early line, not the faded line." });
+  if (!tried) flags.push({ level: "note", text: "The number of versions tried is unknown, so the table shows several." });
+  if (n < 100) flags.push({ level: "note", text: "Fewer than 100 trades: every number here is rough." });
+  return out;
+}
+// The sheet's grade: the probability the edge is real, on a fixed scale printed beside it.
+var AUDIT_GRADES = [[0.95, "A", "Strong evidence"], [0.8, "B", "Promising"], [0.5, "C", "Leans real, not proven"], [0.2, "D", "Consistent with chance"]];
+function auditGrade(probability, mean) {
+  if (!(mean > 0)) return { letter: "F", label: "No edge", cls: "fail" };
+  for (var i = 0; i < AUDIT_GRADES.length; i++) {
+    if (probability >= AUDIT_GRADES[i][0]) return { letter: AUDIT_GRADES[i][1], label: AUDIT_GRADES[i][2], cls: i < 2 ? "pass" : i < 3 ? "wait" : "fail" };
+  }
+  return { letter: "F", label: "Consistent with chance", cls: "fail" };
+}
+/* audit:end */
+
 /* saved:start */
 // Saved strategies: named lists of per-trade results kept in this browser's own storage
 // (localStorage). Nothing here touches the network. Pure functions, checked in
@@ -3686,7 +3806,7 @@ function checkIntro(mode, source) {
 
   function loadText(text, name, isExample) {
     var result = readExport(text), t = result.table;
-    source = { name: name, example: !!isExample, table: t, platform: result.platform };
+    source = { name: name, example: !!isExample, table: t, platform: result.platform, text: text };
     var pnlSel = $("sel-pnl"), filterSel = $("sel-filter");
     pnlSel.innerHTML = "";
     filterSel.innerHTML = "";
@@ -3942,6 +4062,7 @@ function checkIntro(mode, source) {
     runCompare();
     fillMonitor();
     runMonitor();
+    $("audit-report").hidden = true;
   }
 
   /* ---------- charts ---------- */
@@ -4944,6 +5065,111 @@ function checkIntro(mode, source) {
       unit: view && view.unit ? view.unit : (source.platform || source.example ? "$" : ""), setups: setups()
     };
   }
+  /* ---------- strategy audit ---------- */
+  function auditData() {
+    if (!view || !view.values) return null;
+    var n = view.values.length, from = -1, day = $("audit-live").value;
+    if (day && inTimeOrder(view.times, n)) { from = 0; while (from < n && monDay(view.times[from]) < day) from++; }
+    return auditReport(view.values, view.times, { tries: +$("audit-tries").value, liveFrom: from });
+  }
+  function auditFingerprint(text, done) {
+    if (!text || !window.crypto || !crypto.subtle || !window.TextEncoder) return done("");
+    crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)).then(function (h) {
+      done(Array.prototype.map.call(new Uint8Array(h), function (b) { return ("0" + b.toString(16)).slice(-2); }).join(""));
+    }, function () { done(""); });
+  }
+  function makeAudit() {
+    var box = $("audit-report"), r = auditData(), u = view && view.unit;
+    box.textContent = "";
+    if (!r) { box.hidden = true; $("audit-note").textContent = "Add the strategy's trades in the check first. Nothing is uploaded."; return; }
+    if (r.n < 10) { box.hidden = true; $("audit-note").textContent = "The report needs at least 10 trades; the check has " + r.n + "."; return; }
+    $("audit-note").textContent = "Uses the trades now in the check. Nothing is uploaded.";
+    box.hidden = false;
+    function el(tag, cls, text, parent) {
+      var e = document.createElement(tag);
+      if (cls) e.className = cls;
+      if (text != null) e.textContent = text;
+      (parent || box).appendChild(e);
+      return e;
+    }
+    function table(head, rows, parent) {
+      var tb = el("table", "stats lab-table", null, el("div", "lab-table-wrap", null, parent)), hr = el("tr", null, null, el("thead", null, null, tb)), body = el("tbody", null, null, tb);
+      head.forEach(function (h) { el("th", null, h, hr).scope = "col"; });
+      rows.forEach(function (row) {
+        var tr = el("tr", null, null, body);
+        row.forEach(function (c, j) { var cell = el(j ? "td" : "th", c && c.cls ? c.cls : "", c && c.text != null ? c.text : c, tr); if (!j) cell.scope = "row"; });
+      });
+    }
+    var cash = function (v, d) { return money(v, u, d == null ? 0 : d, true); };
+    var main = r.sensitivity.filter(function (s) { return s.tries === (r.tried || 1); })[0];
+    var g = auditGrade(main.probability, r.stats.mean);
+    var top = el("div", "audit-top");
+    var left = el("div", "audit-id", null, top);
+    el("p", "audit-kicker", "Strategy audit", left);
+    var fileName = source && !source.example ? source.name : source && source.example ? "the example file" : "trades in the check";
+    el("h3", null, fileName, left);
+    el("p", "sub", whole(r.n) + " trades" + (r.dated ? " · " + date(r.first) + " to " + date(r.last) : "") + " · made " +
+      new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" }) + " on algobacktesting.com", left);
+    el("p", "audit-stamp " + g.cls, g.label, left);
+    var gradeBox = el("div", "audit-grade " + g.cls, null, top);
+    el("span", "k", "Grade", gradeBox);
+    el("strong", null, g.letter, gradeBox);
+    el("span", "sub", isFinite(main.probability) ? pct(main.probability) + " real" : "–", gradeBox);
+    var body = el("div", "card-body");
+    el("p", "lead", !(r.stats.mean > 0) ? "The trades lose money on average: there is no edge to prove."
+      : (r.tried ? "Counting the " + whole(r.tried) + (r.tried === 1 ? " version" : " versions") + " tried, the" : "If this was the only version tried, the") +
+        " probability the edge is real is " + pct(main.probability) + ".", body);
+    el("h4", null, "The more versions tried, the less it proves", body);
+    var bars = el("div", "audit-bars", null, body);
+    r.sensitivity.forEach(function (s) {
+      var row = el("div", "audit-bar" + (s.tries === (r.tried || 1) ? " on" : ""), null, bars);
+      el("span", "n", whole(s.tries) + (s.tries === 1 ? " version" : " versions"), row);
+      var track = el("span", "track", null, row), fill = el("span", "fill " + auditGrade(s.probability, r.stats.mean).cls, null, track);
+      fill.style.width = (isFinite(s.probability) ? Math.max(1, s.probability * 100) : 0).toFixed(1) + "%";
+      el("span", "v", isFinite(s.probability) ? pct(s.probability) : "–", row);
+      el("span", "need", isFinite(s.needed) ? whole(Math.ceil(s.needed)) + " trades to prove" : "never proven", row);
+    });
+    el("p", "note", "Grade scale: A 95% or more, B 80%, C 50%, D 20%, F below 20% or losing. The best of many tries looks good by chance alone, so a seller who tested 100 versions needs a far stronger record.", body);
+    var meta = el("div", "card-body audit-meta");
+    var fp = el("p", "sub", "", meta);
+    auditFingerprint(source && source.text, function (hex) { fp.textContent = hex ? "File fingerprint (SHA-256): " + hex + ". Any change to the file changes it." : ""; });
+    el("h4", null, "The record", body);
+    var s = r.summary;
+    table(["", "Value"], [
+      ["Net result", { text: cash(s.total), cls: signClass(s.total) }],
+      ["Average per trade", { text: cash(r.stats.mean, 2), cls: signClass(r.stats.mean) }],
+      ["Win rate", Math.round(s.wins / r.n * 100) + "%"],
+      ["Largest win / loss", cash(s.largestWin) + " / " + cash(s.largestLoss)],
+      ["Max drawdown", cash(-s.maxDrawdown)],
+      ["Longest losing streak", whole(s.longestLosingStreak) + " trades"],
+      ["Without the best 5% (" + r.top.count + " trades)", { text: cash(r.top.without), cls: signClass(r.top.without) }]
+    ], body);
+    if (r.years.length > 1) {
+      el("h4", null, "Year by year", body);
+      table(["Year", "Trades", "Net result"], r.years.map(function (y) { return [String(y.year), whole(y.n), { text: cash(y.total), cls: signClass(y.total) }]; }), body);
+    }
+    if (r.halves) {
+      el("h4", null, "Is it fading?", body);
+      el("p", null, "Older half: " + cash(r.halves.older, 2) + " a trade. Newer half: " + cash(r.halves.newer, 2) + " a trade. Probability the edge has really weakened: " + pct(r.halves.weakened) + ".", body);
+    }
+    if (r.monitor && r.monitor.limit > 0) {
+      el("h4", null, "Live since " + date(view.times[r.n - r.monitor.nLive]), body);
+      el("p", null, "Live result " + cash(r.monitor.total) + " over " + whole(r.monitor.nLive) + " trades, lowest " + cash(r.monitor.lowest) + ". Early line " + cash(-r.monitor.limit) +
+        (r.monitor.doubtLimit > 0 ? ", faded line " + cash(-r.monitor.doubtLimit) : "") + ": " + { within: "within range", strained: "early warning", faded: "faded", unclear: "the earlier record is not clear enough to judge" }[r.monitor.verdict] + ".", body);
+    }
+    el("h4", null, "Findings", body);
+    var cards = el("div", "audit-flags", null, body);
+    if (!r.flags.length) el("p", "ok", "Nothing stood out beyond the numbers above.", cards);
+    r.flags.forEach(function (f) { el("p", f.level, f.text, cards); });
+    el("p", "note", "What this report is: statistics about the past trades in this file, as supplied. It does not check that the trades were real, and it says nothing about future results. Not financial advice.", body);
+    box.appendChild(meta);
+    var actions = el("div", "card-body audit-actions");
+    var btn = el("button", "pill line small", "Save as PDF", actions);
+    btn.type = "button";
+    btn.addEventListener("click", function () { document.body.setAttribute("data-print", "audit"); window.print(); });
+  }
+  window.addEventListener("afterprint", function () { document.body.removeAttribute("data-print"); });
+
   function runCompare() {
     var out = $("compare-findings"), table = $("compare-table");
     function para(text, cls) { out.appendChild(Object.assign(document.createElement("p"), { className: cls || "", textContent: text })); }
@@ -5527,6 +5753,7 @@ function checkIntro(mode, source) {
   $("timing-hour").addEventListener("click", function () { setTiming("hour"); });
   ["compare-a", "compare-b"].forEach(function (id) { $(id).addEventListener("change", runCompare); });
   $("mon-old").addEventListener("change", runMonitor);
+  $("audit-make").addEventListener("click", makeAudit);
   $("mon-date").addEventListener("change", function () {
     if (!this.value || !view || !view.values || !inTimeOrder(view.times, view.values.length)) return;
     monChoice = { day: this.value };

@@ -8,6 +8,12 @@ All notable changes are listed here. The format follows
 
 ### Added
 
+- Website: a strategy audit. One fixed, printable report on a list of trades: the probability the edge
+  is real for 1, 5, 20 and 100 versions tried (and the number stated), the record without its best 5% of
+  trades, year by year, older half against newer half, the live part against the edge monitor's lines,
+  and plain findings. It adds no statistics of its own; `tests/test_site_audit.py` checks it uses the
+  checked functions and raises each finding exactly when the trades call for it. The report carries
+  the file's SHA-256 fingerprint.
 - Website: an edge monitor. It sets the trades since going live against two loss lines the old record
   implies, one taking it as exact and one allowing for its uncertainty, both valid however long
   they are watched, next to the one-moment curve of Bailey and Lopez de Prado (SSRN 2201302).
