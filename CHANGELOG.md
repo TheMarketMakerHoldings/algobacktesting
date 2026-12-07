@@ -27,6 +27,8 @@ All notable changes are listed here. The format follows
 
 ### Fixed
 
+- Website: the "How many setups did you try?" box kept showing "0", "-5" or "2.5" while the check
+  counted 1 or 3 setups. Leaving the box now shows the number counted. `tests/test_site_setups.py`.
 - Website, strategy audit: pasted or built trades were titled and fingerprinted as the file still
   loaded; points and returns were rounded to whole units (a 0.4 loss showed as 0); an old report
   stayed on screen after the trades stopped being usable; a live date it could not judge was dropped

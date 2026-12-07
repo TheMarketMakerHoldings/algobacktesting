@@ -3724,6 +3724,15 @@ function checkIntro(mode, source) {
 }
 /* intro:end */
 
+/* setups:start */
+// The number of setups the check counts for what is typed in the box: a whole number from
+// 1 to 10,000. Blank, zero, negative or unreadable entries count as 1.
+function countedSetups(raw) {
+  var v = Math.round(+raw);
+  return v >= 1 ? Math.min(v, 10000) : 1;
+}
+/* setups:end */
+
 (function () {
   "use strict";
   function $(id) { return document.getElementById(id); }
@@ -3753,10 +3762,7 @@ function checkIntro(mode, source) {
   function esc(s) {
     return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; });
   }
-  function setups() {
-    var v = Math.round(+$("in-setups").value);
-    return v >= 1 ? Math.min(v, 10000) : 1;
-  }
+  function setups() { return countedSetups($("in-setups").value); }
 
   /* ---------- motion ---------- */
   // Off when the visitor's system asks for less motion; every helper then shows the final
@@ -5684,6 +5690,12 @@ function checkIntro(mode, source) {
   $("chart-proof").addEventListener("click", function () { setChart("proof"); });
   $("setups-dec").addEventListener("click", function () { $("in-setups").value = Math.max(1, setups() - 1); update(); });
   $("setups-inc").addEventListener("click", function () { $("in-setups").value = Math.min(10000, setups() + 1); update(); });
+  // When the visitor leaves the box, show the number the check counted, so "0", "-5" or
+  // "2.5" never sits next to results worked out for 1 or 3 setups.
+  $("in-setups").addEventListener("change", function () {
+    var n = String(setups());
+    if (this.value !== n) this.value = n;
+  });
   $("print-report").addEventListener("click", function () {
     var when = new Date();
     var filter = $("sel-filter"), picked = filter.selectedIndex > 0 ? filter.options[filter.selectedIndex].textContent : "all trades";
