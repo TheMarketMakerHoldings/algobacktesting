@@ -27,6 +27,10 @@ All notable changes are listed here. The format follows
 
 ### Fixed
 
+- Website, strategy audit: pasted or built trades were titled and fingerprinted as the file still
+  loaded; points and returns were rounded to whole units (a 0.4 loss showed as 0); an old report
+  stayed on screen after the trades stopped being usable; a live date it could not judge was dropped
+  without a word; the versions field now says it counts this version too.
 - Website: the quick check accepted a win ÷ loss ratio above 20 or more than 100,000 trades,
   the limits its fields show, and then offered a share link that opened as "damaged". The form
   and the link reader now use one check, so the form refuses those numbers with a clear message

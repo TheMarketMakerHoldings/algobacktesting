@@ -841,7 +841,7 @@ pre { margin: 0; padding: 18px 20px; overflow-x: auto; border-radius: 14px; back
       <div class="card audit-controls">
         <div class="card-body">
           <div class="row3">
-            <label class="field"><span>Versions tried before this one</span><input type="number" id="audit-tries" min="1" max="100000" step="1" placeholder="Unknown" inputmode="numeric"></label>
+            <label class="field"><span>Versions tried, this one included</span><input type="number" id="audit-tries" min="1" max="100000" step="1" placeholder="Unknown" inputmode="numeric"></label>
             <label class="field"><span>Live since (optional)</span><input type="date" id="audit-live"></label>
             <div class="field"><span>&nbsp;</span><button type="button" class="pill main" id="audit-make">Make the report</button></div>
           </div>
@@ -2913,6 +2913,15 @@ function auditReport(values, times, opts) {
   if (out.halves && out.halves.weakened >= 0.95) flags.push({ level: "warn", text: "The newer half of the trades is weaker than the older half, beyond what chance explains (" + Math.round(out.halves.weakened * 100) + "%)." });
   else if (out.halves && out.halves.weakened >= 0.8) flags.push({ level: "note", text: "The newer half of the trades leans weaker than the older half (" + Math.round(out.halves.weakened * 100) + "%), not proven." });
   if (out.monitor && out.monitor.verdict === "strained") flags.push({ level: "note", text: "The live trades are below the early line, not the faded line." });
+  if (from >= 0 && !(out.monitor && out.monitor.limit > 0)) {
+    var why = from >= n ? "no trades are on or after the live date"
+      : from < MONITOR_MIN_OLD ? "fewer than " + MONITOR_MIN_OLD + " trades come before the live date"
+      : out.monitor.verdict === "nolosses" ? "the earlier trades never lost, so they set no loss line"
+      : out.monitor.verdict === "same" ? "the earlier trades are all the same"
+      : out.monitor.verdict === "noedge" ? "the earlier trades show no edge to measure against"
+      : "the earlier record is not clear enough to set a loss line";
+    flags.push({ level: "note", text: "The live part is not judged: " + why + "." });
+  }
   if (!tried) flags.push({ level: "note", text: "The number of versions tried is unknown, so the table shows several." });
   if (n < 100) flags.push({ level: "note", text: "Fewer than 100 trades: every number here is rough." });
   return out;
@@ -2925,6 +2934,18 @@ function auditGrade(probability, mean) {
     if (probability >= AUDIT_GRADES[i][0]) return { letter: AUDIT_GRADES[i][1], label: AUDIT_GRADES[i][2], cls: i < 2 ? "pass" : i < 3 ? "wait" : "fail" };
   }
   return { letter: "F", label: "Consistent with chance", cls: "fail" };
+}
+// What the report is about. Only an imported file has a name and a fingerprint: pasted or
+// built trades are not that file, even when a file is still loaded.
+function auditSubject(mode, source) {
+  if (mode === "paste") return { title: "Pasted trades", file: false };
+  if (mode === "built") return { title: "Trades from the strategy builder", file: false };
+  if (!source || source.example) return { title: "The example file", file: !!source };
+  return { title: source.name, file: true };
+}
+// Money on the sheet: whole dollars, but a file in points or returns keeps the check's decimals.
+function auditDigits(unit, digits) {
+  return unit === "$" ? 0 : digits;
 }
 /* audit:end */
 
@@ -4001,6 +4022,7 @@ function checkIntro(mode, source) {
       runCompare();
       fillMonitor();
       runMonitor();
+      $("audit-report").hidden = true;
       return;
     }
     s.setups = n;
@@ -5100,14 +5122,14 @@ function checkIntro(mode, source) {
         row.forEach(function (c, j) { var cell = el(j ? "td" : "th", c && c.cls ? c.cls : "", c && c.text != null ? c.text : c, tr); if (!j) cell.scope = "row"; });
       });
     }
-    var cash = function (v, d) { return money(v, u, d == null ? 0 : d, true); };
+    var dg = auditDigits(u, view.digits), cash = function (v, d) { return money(v, u, d == null ? dg : Math.max(d, dg), true); };
     var main = r.sensitivity.filter(function (s) { return s.tries === (r.tried || 1); })[0];
     var g = auditGrade(main.probability, r.stats.mean);
     var top = el("div", "audit-top");
     var left = el("div", "audit-id", null, top);
     el("p", "audit-kicker", "Strategy audit", left);
-    var fileName = source && !source.example ? source.name : source && source.example ? "the example file" : "trades in the check";
-    el("h3", null, fileName, left);
+    var subject = auditSubject(mode, source);
+    el("h3", null, subject.title, left);
     el("p", "sub", whole(r.n) + " trades" + (r.dated ? " · " + date(r.first) + " to " + date(r.last) : "") + " · made " +
       new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" }) + " on algobacktesting.com", left);
     el("p", "audit-stamp " + g.cls, g.label, left);
@@ -5132,7 +5154,7 @@ function checkIntro(mode, source) {
     el("p", "note", "Grade scale: A 95% or more, B 80%, C 50%, D 20%, F below 20% or losing. The best of many tries looks good by chance alone, so a seller who tested 100 versions needs a far stronger record.", body);
     var meta = el("div", "card-body audit-meta");
     var fp = el("p", "sub", "", meta);
-    auditFingerprint(source && source.text, function (hex) { fp.textContent = hex ? "File fingerprint (SHA-256): " + hex + ". Any change to the file changes it." : ""; });
+    auditFingerprint(subject.file && source.text, function (hex) { fp.textContent = hex ? "File fingerprint (SHA-256): " + hex + ". Any change to the file changes it." : ""; });
     el("h4", null, "The record", body);
     var s = r.summary;
     table(["", "Value"], [
@@ -5141,8 +5163,8 @@ function checkIntro(mode, source) {
       ["Win rate", Math.round(s.wins / r.n * 100) + "%"],
       ["Largest win / loss", cash(s.largestWin) + " / " + cash(s.largestLoss)],
       ["Max drawdown", cash(-s.maxDrawdown)],
-      ["Longest losing streak", whole(s.longestLosingStreak) + " trades"],
-      ["Without the best 5% (" + r.top.count + " trades)", { text: cash(r.top.without), cls: signClass(r.top.without) }]
+      ["Longest losing streak", whole(s.longestLosingStreak) + (s.longestLosingStreak === 1 ? " trade" : " trades")],
+      ["Without the best 5% (" + r.top.count + (r.top.count === 1 ? " trade)" : " trades)"), { text: cash(r.top.without), cls: signClass(r.top.without) }]
     ], body);
     if (r.years.length > 1) {
       el("h4", null, "Year by year", body);

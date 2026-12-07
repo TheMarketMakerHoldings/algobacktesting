@@ -27,6 +27,13 @@ RNG = np.random.default_rng(4)
 HARNESS = """
 const input = JSON.parse(require("fs").readFileSync(process.argv[2], "utf8"));
 const plain = x => (typeof x === "number" && !Number.isFinite(x) ? null : x);
+if (input.subjects) {
+  console.log(JSON.stringify({
+    subjects: input.subjects.map(c => auditSubject(c[0], c[1])),
+    digits: input.digits.map(c => auditDigits(c[0], c[1])),
+  }));
+  process.exit(0);
+}
 if (input.grades) {
   console.log(JSON.stringify(input.grades.map(g => auditGrade(g[0], g[1]))));
   process.exit(0);
@@ -92,6 +99,22 @@ CASES: dict[str, dict[str, Any]] = {
         "times": stamps(500),
         "opts": {"tries": 1, "liveFrom": 300},
     },
+    # A live date the monitor cannot judge must say so, not drop the section silently.
+    "live too early": {
+        "values": edge(200, 20),
+        "times": stamps(200),
+        "opts": {"tries": 1, "liveFrom": 10},
+    },
+    "live after the end": {
+        "values": edge(200, 20),
+        "times": stamps(200),
+        "opts": {"tries": 1, "liveFrom": 200},
+    },
+    "live after no losses": {
+        "values": [10.0, 30.0] * 50 + edge(100, 20),
+        "times": stamps(200),
+        "opts": {"tries": 1, "liveFrom": 100},
+    },
     "no times": {"values": edge(60, 20), "times": [], "opts": {"tries": 1, "liveFrom": -1}},
     "few": {"values": edge(40, 20), "times": stamps(40), "opts": {"tries": 1, "liveFrom": -1}},
 }
@@ -111,7 +134,11 @@ def page() -> dict[str, Any]:
         script.write_text(code + HARNESS, encoding="utf-8")
         data.write_text(json.dumps(list(CASES.values())), encoding="utf-8")
         done = subprocess.run(
-            [NODE, str(script), str(data)], capture_output=True, encoding="utf-8", check=True
+            [NODE, str(script), str(data)],
+            capture_output=True,
+            encoding="utf-8",
+            check=True,
+            timeout=120,
         )
     return dict(zip(CASES, json.loads(done.stdout), strict=True))
 
@@ -204,7 +231,96 @@ def test_the_grade_scale() -> None:
         script.write_text(code + HARNESS, encoding="utf-8")
         data.write_text(json.dumps({"grades": grades}), encoding="utf-8")
         done = subprocess.run(
-            [NODE, str(script), str(data)], capture_output=True, encoding="utf-8", check=True
+            [NODE, str(script), str(data)],
+            capture_output=True,
+            encoding="utf-8",
+            check=True,
+            timeout=120,
         )
     got = [g["letter"] for g in json.loads(done.stdout)]
     assert got == ["A", "A", "B", "B", "C", "D", "F", "F", "F"]
+
+
+def test_a_live_date_it_cannot_judge_is_named(page: dict[str, Any]) -> None:
+    def live(name: str) -> list[str]:
+        return [f for f in flags(page[name]) if "live part is not judged" in f]
+
+    assert live("live too early") == [
+        "note: The live part is not judged: fewer than 30 trades come before the live date."
+    ]
+    assert live("live after the end") == [
+        "note: The live part is not judged: no trades are on or after the live date."
+    ]
+    assert page["live after no losses"]["monitor"] == "nolosses"
+    assert live("live after no losses") == [
+        "note: The live part is not judged: the earlier trades never lost,"
+        " so they set no loss line."
+    ]
+    assert live("live faded") == []
+    assert live("plain") == []
+
+
+def run_subjects(subjects: list[Any], digits: list[Any]) -> dict[str, Any]:
+    if NODE is None:
+        pytest.skip("Node.js is not installed")
+    text = PAGE.read_text(encoding="utf-8")
+    code = text[text.index("/* audit:start */") : text.index("/* audit:end */")]
+    with tempfile.TemporaryDirectory() as folder:
+        script, data = Path(folder) / "run.js", Path(folder) / "in.json"
+        script.write_text(code + HARNESS, encoding="utf-8")
+        data.write_text(json.dumps({"subjects": subjects, "digits": digits}), encoding="utf-8")
+        done = subprocess.run(
+            [NODE, str(script), str(data)],
+            capture_output=True,
+            encoding="utf-8",
+            check=True,
+            timeout=120,
+        )
+    out: dict[str, Any] = json.loads(done.stdout)
+    return out
+
+
+def test_the_sheet_names_what_it_is_about() -> None:
+    # Pasted or built trades once carried the loaded file's name and fingerprint.
+    mine = {"name": "mine.csv", "example": False}
+    example = {"name": "Example", "example": True}
+    got = run_subjects(
+        [
+            ["import", mine],
+            ["import", example],
+            ["import", None],
+            ["paste", mine],
+            ["built", mine],
+            ["built", example],
+        ],
+        [],
+    )["subjects"]
+    assert got == [
+        {"title": "mine.csv", "file": True},
+        {"title": "The example file", "file": True},
+        {"title": "The example file", "file": False},
+        {"title": "Pasted trades", "file": False},
+        {"title": "Trades from the strategy builder", "file": False},
+        {"title": "Trades from the strategy builder", "file": False},
+    ]
+
+
+def test_small_units_keep_their_decimals() -> None:
+    # Pasted points or returns were once rounded to whole units: 0.4 showed as 0.
+    got = run_subjects([], [["$", 2], ["", 2], ["", 0], ["R", 2]])["digits"]
+    assert got == [0, 2, 0, 2]
+
+
+def test_the_page_wires_the_sheet_to_these_rules() -> None:
+    text = PAGE.read_text(encoding="utf-8")
+    sheet = text[text.index("function makeAudit()") : text.index("function runCompare()")]
+    assert "auditSubject(mode, source)" in sheet
+    assert "auditFingerprint(subject.file && source.text" in sheet
+    assert "auditDigits(u, view.digits)" in sheet
+    assert "d == null ? 0" not in sheet
+    # When the trades stop being usable, an old report must not stay on screen.
+    update = text[text.index("  function update() {") : text.index("/* ---------- charts")]
+    error_branch = update[update.index("if (s.error) {") : update.index("s.setups = n;")]
+    assert '$("audit-report").hidden = true;' in error_branch
+    assert "Versions tried, this one included" in text
+    assert '" trades"],' not in sheet  # "1 trades"
