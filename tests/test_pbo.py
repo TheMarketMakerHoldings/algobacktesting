@@ -336,6 +336,24 @@ def test_rejects_bad_shapes(shape: tuple[int, ...], s: int, message: str) -> Non
         probability_of_backtest_overfitting(np.ones(shape), s)
 
 
+def test_whole_float_partition_count_matches_int() -> None:
+    # 4.0 used to fail inside math.comb with an unclear TypeError.
+    x = np.random.default_rng(6).normal(size=(32, 3))
+    a = probability_of_backtest_overfitting(x, 4)
+    b = probability_of_backtest_overfitting(x, 4.0)  # type: ignore[arg-type]
+    assert a.pbo == b.pbo
+    assert b.n_partitions == 4
+    assert type(b.n_partitions) is int
+
+
+def test_rejects_fractional_or_boolean_partition_count() -> None:
+    x = np.random.default_rng(6).normal(size=(32, 3))
+    with pytest.raises(ValueError, match="n_partitions must be a whole number"):
+        probability_of_backtest_overfitting(x, 4.5)  # type: ignore[arg-type]
+    with pytest.raises(TypeError, match="n_partitions must be a whole number"):
+        probability_of_backtest_overfitting(x, True)
+
+
 def test_rejects_non_finite_input() -> None:
     x = np.random.default_rng(6).normal(size=(32, 3))
     x[5, 1] = np.nan

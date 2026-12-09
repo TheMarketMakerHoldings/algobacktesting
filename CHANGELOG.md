@@ -27,6 +27,10 @@ All notable changes are listed here. The format follows
 
 ### Fixed
 
+- `purged_kfold` and `combinatorial_purged_cv` ran 2.5 folds (or groups) as 2 without a word. A count
+  with a fractional part now raises `ValueError`, and a boolean or a non-number raises `TypeError`.
+  Whole floats such as `4.0` still work, and `probability_of_backtest_overfitting` now accepts them
+  too instead of failing with an unclear `TypeError`.
 - Website: the "How many setups did you try?" box kept showing "0", "-5" or "2.5" while the check
   counted 1 or 3 setups. Leaving the box now shows the number counted. `tests/test_site_setups.py`.
 - Website, strategy audit: pasted or built trades were titled and fingerprinted as the file still

@@ -40,6 +40,7 @@ from typing import TypeAlias
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
+from algobacktesting._checks import require_whole
 from algobacktesting.sharpe import _scale_to_unit
 
 __all__ = [
@@ -170,11 +171,13 @@ def probability_of_backtest_overfitting(
         A :class:`PBOResult`.
 
     Raises:
-        ValueError: Bad shape, odd or too small S, rows not divisible by S, non-finite
+        ValueError: Bad shape, odd, fractional or too small S, rows not divisible by S, non-finite
             input, or a performance value that is NaN or infinite.
+        TypeError: S is a boolean or not a number.
 
     """
     matrix = np.asarray(returns, dtype=np.float64)
+    n_partitions = require_whole("n_partitions", n_partitions)
     _validate(matrix, n_partitions)
     t, n = matrix.shape
     s = n_partitions

@@ -279,6 +279,35 @@ def test_rejects_bad_cpcv_settings(n_groups: int, k: int) -> None:
         combinatorial_purged_cv(np.arange(10.0), np.arange(10.0), n_groups, k)
 
 
+@pytest.mark.parametrize("k", [2.5, 3.0001, float("nan"), float("inf")])
+def test_rejects_fractional_fold_count(k: float) -> None:
+    # 2.5 folds used to run silently as 2 folds.
+    with pytest.raises(ValueError, match="n_splits must be a whole number"):
+        purged_kfold(np.arange(10.0), np.arange(10.0), k)  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize("k", [True, "3", None])
+def test_rejects_non_number_fold_count(k: object) -> None:
+    with pytest.raises(TypeError, match="n_splits must be a whole number"):
+        purged_kfold(np.arange(10.0), np.arange(10.0), k)  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize("k", [3.0, np.float64(3.0), np.int64(3)])
+def test_whole_float_fold_count_matches_int(k: object) -> None:
+    starts = np.arange(10.0)
+    expected = [(list(s.train), list(s.test)) for s in purged_kfold(starts, starts, 3)]
+    got = [(list(s.train), list(s.test)) for s in purged_kfold(starts, starts, k)]  # type: ignore[arg-type]
+    assert got == expected
+
+
+@pytest.mark.parametrize(
+    ("n_groups", "k", "name"), [(5.5, 2, "n_groups"), (5, 1.5, "n_test_groups")]
+)
+def test_rejects_fractional_cpcv_settings(n_groups: float, k: float, name: str) -> None:
+    with pytest.raises(ValueError, match=f"{name} must be a whole number"):
+        combinatorial_purged_cv(np.arange(10.0), np.arange(10.0), n_groups, k)  # type: ignore[arg-type]
+
+
 # ---------------------------------------------------------------------------------------
 # 5. Agreement with AFML Snippet 7.3's rules (from a secondary reproduction of the snippet)
 #    Book: keep pre-test rows if label end <= test start; keep post-test rows from the first

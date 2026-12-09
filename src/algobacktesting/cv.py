@@ -56,6 +56,8 @@ from typing import Any, NamedTuple
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
+from algobacktesting._checks import require_whole
+
 __all__ = [
     "CPCVResult",
     "Split",
@@ -186,6 +188,7 @@ def purged_kfold(
     ([2, 3], [0, 5])
 
     """
+    n_splits = require_whole("n_splits", n_splits)
     starts, ends = _intervals(label_starts, label_ends)
     n = starts.size
     if not 2 <= n_splits <= n:
@@ -226,6 +229,8 @@ def combinatorial_purged_cv(
     (15, 5)
 
     """
+    n_groups = require_whole("n_groups", n_groups)
+    n_test_groups = require_whole("n_test_groups", n_test_groups)
     starts, ends = _intervals(label_starts, label_ends)
     n = starts.size
     if not 2 <= n_groups <= n:
