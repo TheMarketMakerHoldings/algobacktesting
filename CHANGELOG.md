@@ -24,6 +24,8 @@ All notable changes are listed here. The format follows
 ### Changed
 
 - Website: the page title starts with the name, so a browser tab shows it.
+- Website: the description search engines read (structured data) names all eight tools; it left out
+  compare, best hours, the strategy builder and the strategy audit. A test keeps it in step with the menu.
 
 ### Fixed
 

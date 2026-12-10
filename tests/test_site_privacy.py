@@ -78,6 +78,33 @@ def test_findable_by_search_engines() -> None:
     assert (ROOT / "docs" / "CNAME").read_text(encoding="utf-8").strip() == "algobacktesting.com"
 
 
+# Words in the structured description that name each tool in the side menu, by its section id.
+TOOL_WORDS = {
+    "check": "Deflated Sharpe Ratio",
+    "prop": "prop-firm evaluation",
+    "timing": "hour and weekday",
+    "compare": "compares two strategies",
+    "monitor": "edge that has faded",
+    "audit": "strategy audit",
+    "lab": "stop sizes",
+    "builder": "entry rules",
+}
+
+
+def test_structured_description_names_every_tool() -> None:
+    # Search engines read this description: a tool added to the menu must be named in it too.
+    data = re.search(r'<script type="application/ld\+json">(.*?)</script>', HTML, re.DOTALL)
+    assert data
+    description = json.loads(data.group(1))["description"]
+    nav = re.search(r'<nav aria-label="Site">(.*?)</nav>', HTML, re.DOTALL)
+    assert nav
+    links = re.findall(r'<li><a href="#(\w+)">', nav.group(1))
+    tools = links[: links.index("how")]  # the "Tools" group comes before "Learn"
+    assert set(tools) == set(TOOL_WORDS), tools
+    for tool in tools:
+        assert TOOL_WORDS[tool] in description, tool
+
+
 def _sitemap_entries() -> list[tuple[str, str]]:
     sitemap = (ROOT / "docs" / "sitemap.xml").read_text(encoding="utf-8")
     return re.findall(r"<loc>([^<]+)</loc>\s*<lastmod>([^<]+)</lastmod>", sitemap)
