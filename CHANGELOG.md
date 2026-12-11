@@ -29,6 +29,10 @@ All notable changes are listed here. The format follows
 
 ### Fixed
 
+- Website, prop challenge: with no day limit set, evaluations the simulator stopped at its 20,000-trade
+  cap were reported as "still going when the days ran out". The page now says which happened: the day
+  limit ran out, or the run reached 20,000 trades with neither the target nor a loss limit reached
+  (common when the trades are in points or R and the rules are in dollars). `tests/test_site_prop.py`.
 - `purged_kfold` and `combinatorial_purged_cv` ran 2.5 folds (or groups) as 2 without a word. A count
   with a fractional part now raises `ValueError`, and a boolean or a non-number raises `TypeError`.
   Whole floats such as `4.0` still work, and `probability_of_backtest_overfitting` now accepts them

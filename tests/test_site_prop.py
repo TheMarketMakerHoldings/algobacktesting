@@ -51,6 +51,11 @@ SIMS: dict[str, dict[str, Any]] = {
         "rules": {**STATIC, "maxLoss": 1e9, "target": 1e9},
         "opts": {"runs": 50, "seed": 1, "tradesPerDay": 1e9, "maxTrades": 1000},
     },
+    "days or cap": {
+        "values": [1, -1],
+        "rules": {**STATIC, "maxLoss": 1e9, "target": 1e9, "maxDays": 3},
+        "opts": {"runs": 200, "seed": 3, "perDay": [1, 1000], "maxTrades": 1000},
+    },
     "all wins": {
         "values": [100] * 5,
         "rules": {**STATIC, "maxLoss": 2000, "target": 3000},
@@ -173,3 +178,24 @@ def test_stricter_rules_never_pass_more_often(js: dict[str, Any]) -> None:
 def test_trades_per_day_from_times(js: dict[str, Any]) -> None:
     assert sorted(js["perDay"][0]) == [1, 2, 3]  # unknown times are skipped
     assert js["perDay"][1] == []
+
+
+def test_open_evaluations_say_why_they_stopped(js: dict[str, Any]) -> None:
+    # No day limit: the only thing that stops a run is the trade cap, so the page must not say
+    # "the days ran out" (it did before this test).
+    huge = js["by_name"]["huge day"]
+    assert (huge["capped"], huge["tradeCap"]) == (1, 1000)
+    assert huge["reason"] == (
+        "were still going after 1,000 trades, with neither the target nor a loss limit reached."
+    )
+    # A 30-day limit and 90 trades of 0: every run runs out of days, none hits the cap.
+    zero = js["by_name"]["zero edge"]
+    assert zero["capped"] == 0
+    assert zero["reason"] == "were still going when the 30 trading days ran out."
+    # Days of 1 or 1,000 trades, 3 days, cap 1,000: a 1,000-trade day reaches the cap; three
+    # 1-trade days (1 run in 8) run out of days first. Both happen in 200 runs.
+    mixed = js["by_name"]["days or cap"]
+    assert 0 < mixed["capped"] < mixed["open"] == 1
+    assert mixed["reason"] == "were still going when the days ran out or after 1,000 trades."
+    # Finished evaluations need no reason.
+    assert js["by_name"]["all wins"]["reason"] == ""

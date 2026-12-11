@@ -2639,6 +2639,7 @@ function tradesPerDay(times) {
 //   dailyLoss       0 for none; a day that loses this much ends there, or fails the
 //                   evaluation when dailyLossFails is true
 //   maxDays         0 for no limit; evaluations still open then, or after `maxTrades`, are reported as open
+//                   (`capped` is the share of runs that were stopped by `maxTrades`)
 // opts.zeroEdge subtracts the average result from every trade: same swings, no edge.
 // Each run has its own random stream, so rule variants see the same trades in the same order.
 function simulateEvaluation(values, rules, opts) {
@@ -2647,7 +2648,7 @@ function simulateEvaluation(values, rules, opts) {
   var shift = 0, i;
   if (opts.zeroEdge) { for (i = 0; i < n; i++) shift += values[i]; shift /= n; }
   var dayCap = rules.maxDays > 0 ? rules.maxDays : Infinity, tradeCap = opts.maxTrades || 20000;
-  var passed = 0, failed = 0, open = 0, passDays = [];
+  var passed = 0, failed = 0, open = 0, capped = 0, passDays = [];
   for (var r = 0; r < runs; r++) {
     var rnd = seededRandom((opts.seed || 1) + r * 7919);
     var balance = 0, peak = 0, floor = -rules.maxLoss, outcome = 0, taken = 0, day = 0;
@@ -2664,13 +2665,22 @@ function simulateEvaluation(values, rules, opts) {
       }
       if (!outcome && rules.drawdown === "eod" && balance > peak) { peak = balance; floor = Math.min(peak - rules.maxLoss, 0); }
     }
-    if (outcome === 1) { passed++; passDays.push(day); } else if (outcome === -1) failed++; else open++;
+    if (outcome === 1) { passed++; passDays.push(day); } else if (outcome === -1) failed++; else { open++; if (taken >= tradeCap) capped++; }
   }
   passDays.sort(function (a, b) { return a - b; });
   return {
-    runs: runs, pass: passed / runs, fail: failed / runs, open: open / runs,
+    runs: runs, pass: passed / runs, fail: failed / runs, open: open / runs, capped: capped / runs, tradeCap: tradeCap,
     medianDays: passDays.length ? passDays[Math.floor((passDays.length - 1) / 2)] : NaN
   };
+}
+
+// Why evaluations were still open: the day limit ran out, or (with no day limit, or before it)
+// the simulator stopped them at its trade cap. Ends the sentence "... and 12% ...".
+function openReason(res, maxDays) {
+  var cap = String(res.tradeCap).replace(/\B(?=(\d{3})+(?!\d))/g, ","), byCap = res.capped > 0, byDays = res.open > res.capped;
+  if (byDays && !byCap) return "were still going when the " + maxDays + (maxDays === 1 ? " trading day ran out." : " trading days ran out.");
+  if (byCap && !byDays) return "were still going after " + cap + " trades, with neither the target nor a loss limit reached.";
+  return "were still going when the days ran out or after " + cap + " trades.";
 }
 /* prop:end */
 
@@ -5461,7 +5471,7 @@ function countedSetups(raw) {
     out.textContent = "";
     function line(text, cls) { out.appendChild(Object.assign(document.createElement("p"), { className: cls || "", textContent: text })); }
     line("Out of 5,000 simulated evaluations using your own trades: " + pct(real.pass) + " passed, " + pct(real.fail) + " hit a loss limit" +
-      (real.open > 0 ? ", and " + pct(real.open) + " were still going when the days ran out." : "."), "lead");
+      (real.open > 0 ? ", and " + pct(real.open) + " " + openReason(real, rules.maxDays) : "."), "lead");
     line("With your edge set to zero (the same swings, average result 0), " + pct(none.pass) + " would pass. " +
       (real.pass - none.pass > 0.05 ? "The gap is what your edge adds, if it is real."
         : "Your results add little over the zero-edge case here."));
