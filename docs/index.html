@@ -2953,9 +2953,10 @@ function auditSubject(mode, source) {
   if (!source || source.example) return { title: "The example file", file: !!source };
   return { title: source.name, file: true };
 }
-// Money on the sheet: whole dollars, but a file in points or returns keeps the check's decimals.
+// Money on the sheet: whole dollars (or euros, pounds, yen), but a file in points or returns keeps
+// the check's decimals.
 function auditDigits(unit, digits) {
-  return unit === "$" ? 0 : digits;
+  return /^[$\u20ac\u00a3\u00a5]$/.test(unit) ? 0 : digits;
 }
 /* audit:end */
 
@@ -3759,6 +3760,11 @@ function countedSetups(raw) {
     if (unit === "$") return sign + "$" + num(v, digits);
     return sign + num(v, digits) + (unit ? " " + unit : "");
   }
+  // A total, a line or a drawdown: whole dollars (or another currency), but R or points keep the check's
+  // decimals, so a total of 2.4 R reads "+2.40", not "+2" (the audit sheet's rule).
+  function moneyTotal(v, unit, digits, signed) { return money(v, unit, auditDigits(unit, digits), signed); }
+  // The check's decimals for trades without a known unit: whole numbers from an average of 100 up.
+  function digitsOf(mean) { return Math.abs(mean) >= 100 ? 0 : 2; }
   // Rounded, except that a number below a verdict's line (50%, 95%) never shows as having reached it.
   function pct(v) {
     if (!isFinite(v)) return "–";
@@ -3966,7 +3972,7 @@ function countedSetups(raw) {
     var stats = statsFromTrades(parsed.values);
     var problem = statsProblem(stats, parsed.values);
     if (problem) return { error: problem };
-    return { stats: stats, values: parsed.values, before: null, trades: n, unit: "", digits: Math.abs(stats.mean) >= 100 ? 0 : 2, label: "Pasted trades" };
+    return { stats: stats, values: parsed.values, before: null, trades: n, unit: "", digits: digitsOf(stats.mean), label: "Pasted trades" };
   }
 
   // Trades the strategy builder made from the trader's rule and bars.
@@ -4240,7 +4246,7 @@ function countedSetups(raw) {
     if (plot.kind === "equity") {
       var list = plot.list, q = Math.round((px - f.l) / (f.W - f.l - f.r) * plot.n + 0.5), at = 0;
       while (at < list.length - 1 && list[at].to < q) at++;
-      var b = list[at], cash = function (val) { return money(val, view.unit, 0, true); };
+      var b = list[at], cash = function (val) { return moneyTotal(val, view.unit, view.digits, true); };
       cx = plot.mid(b); cy = plot.y(b.h);
       text = (b.from === b.to ? "Trade " + whole(b.to) : "Trades " + whole(b.from) + " to " + whole(b.to)) + " · O " + cash(b.o) + " H " + cash(b.h) + " L " + cash(b.l) + " C " + cash(b.c);
     } else {
@@ -4942,7 +4948,7 @@ function countedSetups(raw) {
       if (s.values.length > live.length && sameTrades(s.values.slice(-live.length), live)) return stop("The saved trades already end with these, so they would be set against themselves. Pick an old record from before you went live.");
       old = s.values; u = u || s.unit; tried = s.setups; name = s.name;
     }
-    var r = edgeMonitor(old, live, MON_ALPHA), cash = function (x) { return money(x, u, 0, true); };
+    var r = edgeMonitor(old, live, MON_ALPHA), cash = function (x) { return moneyTotal(x, u, view.digits, true); };
     if (r.verdict === "few") return stop("The old record has " + whole(r.nOld) + " trades. At least " + MONITOR_MIN_OLD + " are needed to say what losing the edge would look like.");
     if (!r.nLive) return stop("No trades are left after the old ones, so there is nothing live to look at.");
     if (r.verdict === "same") return stop("Every old trade is the same, so there is nothing to compare with.");
@@ -4984,7 +4990,7 @@ function countedSetups(raw) {
     }
     if (tried > 1) para("You counted " + whole(tried) + " setups. The best of several tries looks better than it is, so some fall after going live is expected.");
     if (Math.abs(r.correlation) > 3 / Math.sqrt(r.nOld)) para("The old trades are not independent: each one's correlation with the one before is " + r.correlation.toFixed(2) + ". The lines assume zero, so read them loosely.");
-    monSeen = { r: r, live: live, unit: u };
+    monSeen = { r: r, live: live, unit: u, digits: view.digits };
     drawMonitor();
   }
   function drawMonitor() {
@@ -5025,11 +5031,11 @@ function countedSetups(raw) {
     if (r.doubtLimit > 0 && !far) line(r.doubtLimit, "mon-faded", "faded line");
     svgM.setAttribute("viewBox", "0 0 " + W + " " + H);
     svgM.innerHTML = parts.join("");
-    svgM.setAttribute("aria-label", "Live running result over " + whole(n) + " trades. It is " + money(r.total, monSeen.unit, 0, true) + " now and was " + money(r.lowest, monSeen.unit, 0, true) + " at its lowest." +
-      (r.limit > 0 ? " The early line is at " + money(-r.limit, monSeen.unit, 0, true) + "." : "") + (r.doubtLimit > 0 ? " The faded line is at " + money(-r.doubtLimit, monSeen.unit, 0, true) + "." : ""));
+    svgM.setAttribute("aria-label", "Live running result over " + whole(n) + " trades. It is " + moneyTotal(r.total, monSeen.unit, monSeen.digits, true) + " now and was " + moneyTotal(r.lowest, monSeen.unit, monSeen.digits, true) + " at its lowest." +
+      (r.limit > 0 ? " The early line is at " + moneyTotal(-r.limit, monSeen.unit, monSeen.digits, true) + "." : "") + (r.doubtLimit > 0 ? " The faded line is at " + moneyTotal(-r.doubtLimit, monSeen.unit, monSeen.digits, true) + "." : ""));
     legend.innerHTML = "<span>Bars: live running result</span>" + (curve.length ? '<span><i class="swatch mon-curve-key"></i>95% at that moment</span>' : "") +
-      (farEarly ? "<span>The early line, " + money(-r.limit, monSeen.unit, 0, true) + ", is below the chart</span>" : "") +
-      (far ? "<span>The faded line, " + money(-r.doubtLimit, monSeen.unit, 0, true) + ", is below the chart</span>" : "");
+      (farEarly ? "<span>The early line, " + moneyTotal(-r.limit, monSeen.unit, monSeen.digits, true) + ", is below the chart</span>" : "") +
+      (far ? "<span>The faded line, " + moneyTotal(-r.doubtLimit, monSeen.unit, monSeen.digits, true) + ", is below the chart</span>" : "");
   }
 
   /* ---------- strategy comparison ---------- */
@@ -5264,8 +5270,8 @@ function countedSetups(raw) {
     [["Trades", function (i) { return whole(i.n); }, null],
      ["Win rate", function (i) { return Math.round(i.winRate * 100) + "%"; }, null],
      ["Average per trade", function (i) { return money(i.mean, u, 2, true); }, function (i) { return signClass(i.mean); }],
-     ["Net result", function (i) { return money(i.total, u, 0, true); }, function (i) { return signClass(i.total); }],
-     ["Max drawdown", function (i) { return money(-i.dd, u, 0); }, function () { return "neg"; }],
+     ["Net result", function (i) { return moneyTotal(i.total, u, digitsOf(i.mean), true); }, function (i) { return signClass(i.total); }],
+     ["Max drawdown", function (i) { return moneyTotal(-i.dd, u, digitsOf(i.mean)); }, function () { return "neg"; }],
      ["Setups counted", function (i) { return whole(i.setups); }, null],
      ["Probability its edge is real", function (i) { return isFinite(i.chance) ? pct(i.chance) : "\u2013"; }, null]
     ].forEach(function (row) {
@@ -5307,7 +5313,7 @@ function countedSetups(raw) {
       var when = s.savedAt ? " · saved " + new Date(s.savedAt).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" }) : "";
       text.appendChild(Object.assign(document.createElement("b"), { textContent: s.name }));
       text.appendChild(Object.assign(document.createElement("span"), {
-        textContent: whole(s.values.length) + " trades · " + money(sum.total, s.unit, 0, true) + " net · " + whole(s.setups) + (s.setups === 1 ? " setup" : " setups") + when
+        textContent: whole(s.values.length) + " trades · " + moneyTotal(sum.total, s.unit, digitsOf(sum.total / s.values.length), true) + " net · " + whole(s.setups) + (s.setups === 1 ? " setup" : " setups") + when
       }));
       var del = Object.assign(document.createElement("button"), { type: "button", className: "linkbtn", textContent: "Delete" });
       del.setAttribute("aria-label", "Delete " + s.name);
@@ -5418,7 +5424,7 @@ function countedSetups(raw) {
       avg.appendChild(bar);
       avg.appendChild(document.createTextNode(money(r.mean, u, d, true)));
       tr.appendChild(avg);
-      tr.appendChild(Object.assign(document.createElement("td"), { className: signClass(r.total), textContent: money(r.total, u, 0, true) }));
+      tr.appendChild(Object.assign(document.createElement("td"), { className: signClass(r.total), textContent: moneyTotal(r.total, u, d, true) }));
       var real = isFinite(r.chance) ? (r.mean >= 0 ? r.chance : r.lossChance) : NaN;
       tr.appendChild(Object.assign(document.createElement("td"), { textContent: isFinite(real) ? pct(real) : "too few trades" }));
       body.appendChild(tr);
@@ -5545,7 +5551,7 @@ function countedSetups(raw) {
     $("now-file").textContent = s ? s.label : "No trades yet";
     $("now-trades").textContent = s ? whole(s.trades) + " trades · " + whole(s.setups) + (s.setups === 1 ? " setup counted" : " setups counted") : "Add them in the check";
     $("now-prob").textContent = s ? pct(prob) : "–";
-    $("now-net").textContent = s ? money(s.stats.mean * s.trades, s.unit, s.unit === "R" ? 1 : 0, true) : "–";
+    $("now-net").textContent = !s ? "–" : s.unit === "R" ? money(s.stats.mean * s.trades, "R", 1, true) : moneyTotal(s.stats.mean * s.trades, s.unit, s.digits, true);
     $("now-need").textContent = !s ? "–" : isFinite(need) ? whole(need) : "never";
     v.textContent = $("out-verdict").textContent;
     v.className = "verdict " + (/\b(pass|wait|fail)\b/.exec($("out-verdict").className) || [""])[0];
@@ -5570,7 +5576,7 @@ function countedSetups(raw) {
       mc.lo = lo; mc.hi = hi; mc.n = n; mc.color = mc.paths.map(function (p, r) { return strandColor(r); });
     }
     var mine = v.label === "Example file" ? "the example's " : "your ", place = mc.beaten === STRANDS ? "all" : mc.beaten === 0 ? "none" : Math.min(99, Math.max(1, Math.round(mc.beaten / STRANDS * 100))) + "%";
-    $("mc-say").textContent = STRANDS + " no-edge simulations of " + mine + whole(n) + " trades. " + money(mc.total, v.unit, 0, true) + " finished above " + place + " of them.";
+    $("mc-say").textContent = STRANDS + " no-edge simulations of " + mine + whole(n) + " trades. " + moneyTotal(mc.total, v.unit, v.digits, true) + " finished above " + place + " of them.";
     playStrands(fresh && motionOK);
   }
   function mcScale() {

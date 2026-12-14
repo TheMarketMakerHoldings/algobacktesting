@@ -48,3 +48,20 @@ def test_no_quoted_string_looks_like_a_page_address() -> None:
     script = html[html.index("<script>") :]
     found = re.findall(r"[\"'](/[A-Za-z0-9][^\"'\s<>]*)[\"']", script)
     assert found == [], f"quoted strings that look like addresses: {found}"
+
+
+def test_only_dollars_are_rounded_to_whole_units() -> None:
+    # A pasted record in R that made +2.4 once read "+2" under the main image, and an edge monitor
+    # line at -5.6 R read "-6": totals were always shown whole. Only dollars may be (the lab's
+    # `unit` is dollars too); every other unit goes through moneyTotal, whose rule (auditDigits,
+    # tested in test_site_audit.py) keeps the decimals of R and points and rounds only money.
+    html = (ROOT / "docs" / "index.html").read_text(encoding="utf-8")
+    script = html[html.index("<script>") :]
+    units = re.findall(r"\bmoney\([^;]*?,\s*([\w.\"$]+)\s*,\s*0\s*[,)]", script)
+    assert units, "some amounts are dollars shown whole"
+    assert 'var unit = "$"' in script
+    assert [u for u in units if u not in ('"$"', "unit")] == []
+    helper = "function moneyTotal(v, unit, digits, signed) { return money(v, unit, auditDigits("
+    assert helper + "unit, digits), signed); }" in script
+    # The net result in the bar across the top picks its decimals by its own rule (R gets one).
+    assert "moneyTotal(s.stats.mean * s.trades, s.unit, s.digits, true)" in script

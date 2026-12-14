@@ -29,6 +29,13 @@ All notable changes are listed here. The format follows
 
 ### Fixed
 
+- Website: totals, loss lines and drawdowns were always rounded to whole units, so trades in R or
+  points lost their meaning: a record that made +2.4 R read "+2" under the main image, and an edge
+  monitor line at -5.6 R read "-6". Only money (dollars, euros, pounds, yen) is shown whole now; R,
+  points and unlabelled numbers keep the check's decimals (main image, top bar, chart hover, edge
+  monitor, Compare, best hours, saved strategies). The strategy audit used the same rule but showed
+  euro, pound and yen files with cents; they are whole now too. `tests/test_site_script.py`,
+  `tests/test_site_audit.py`.
 - Website, prop challenge: with no day limit set, evaluations the simulator stopped at its 20,000-trade
   cap were reported as "still going when the days ran out". The page now says which happened: the day
   limit ran out, or the run reached 20,000 trades with neither the target nor a loss limit reached

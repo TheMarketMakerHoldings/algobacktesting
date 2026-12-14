@@ -307,8 +307,10 @@ def test_the_sheet_names_what_it_is_about() -> None:
 
 def test_small_units_keep_their_decimals() -> None:
     # Pasted points or returns were once rounded to whole units: 0.4 showed as 0.
-    got = run_subjects([], [["$", 2], ["", 2], ["", 0], ["R", 2]])["digits"]
-    assert got == [0, 2, 0, 2]
+    # Euros, pounds and yen are money too, shown whole like dollars.
+    units = [["$", 2], ["", 2], ["", 0], ["R", 2], ["\u20ac", 2], ["\u00a3", 2], ["\u00a5", 2]]
+    got = run_subjects([], units)
+    assert got["digits"] == [0, 2, 0, 2, 0, 0, 0]
 
 
 def test_the_page_wires_the_sheet_to_these_rules() -> None:
