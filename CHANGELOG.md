@@ -29,6 +29,9 @@ All notable changes are listed here. The format follows
 
 ### Fixed
 
+- Guide on prop-firm evaluation odds: a $5-a-trade edge on $100 swings passes a $3,000 target before a
+  $2,000 fixed loss limit about 88% of the time, not "roughly 85%". The test now works out the exact
+  answer for $5 steps and holds the page's simulator to it within about five standard errors.
 - Website: totals, loss lines and drawdowns were always rounded to whole units, so trades in R or
   points lost their meaning: a record that made +2.4 R read "+2" under the main image, and an edge
   monitor line at -5.6 R read "-6". Only money (dollars, euros, pounds, yen) is shown whole now; R,

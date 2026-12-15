@@ -18,6 +18,7 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import pytest
 
 from algobacktesting import (
@@ -163,6 +164,36 @@ console.log(JSON.stringify(cases.map(function (c) {
     return out
 
 
+def _exact_pass(win: int, loss: int, target: int = 3000, limit: int = 2000) -> float:
+    """Chance a balance starting at 0 reaches ``target`` before falling to ``-limit``.
+
+    Each trade wins ``win`` or loses ``loss`` dollars with equal chance, as in the page's
+    simulator: it passes at or above the target and fails at or below the floor. All amounts
+    are multiples of $5, so balances sit on a $5 grid and the chances solve P = A P + b.
+    """
+    unit = 5
+    up, down, top, bottom = win // unit, loss // unit, target // unit, -limit // unit
+    size = top - bottom + 1
+    a = np.eye(size)
+    b = np.zeros(size)
+    for row in range(size):
+        x = row + bottom
+        if x >= top:
+            b[row] = 1.0
+            continue
+        if x <= bottom:
+            continue
+        for step in (up, -down):
+            a[row, min(max(x + step, bottom), top) - bottom] -= 0.5
+    return float(np.linalg.solve(a, b)[-bottom])
+
+
+def test_exact_pass_matches_gamblers_ruin() -> None:
+    # Without a drift, the exact answer is the classic limit / (limit + target).
+    assert _exact_pass(100, 100) == pytest.approx(0.4, abs=1e-12)
+    assert _exact_pass(25, 25, 300, 200) == pytest.approx(0.4, abs=1e-12)
+
+
 def test_evaluation_odds() -> None:
     fixed = 2000 / (2000 + 3000)
     locked = math.exp(-1) * 2000 / 3000
@@ -173,15 +204,22 @@ def test_evaluation_odds() -> None:
     html = PAGES["prop-firm-evaluation-odds"]
     assert f"pass at least once {round((1 - (1 - locked) ** 3) * 100)}% of the time" in html
 
-    # The classic result with a drift: $100 swings, minus or plus $5 a trade.
-    def ruin(drift: float) -> float:
+    # With a drift: $100 swings, minus or plus $5 a trade. Exact, not the continuous
+    # approximation: every balance is a multiple of $5, so the chance of passing from each
+    # balance between the floor and the target solves one linear system.
+    assert "from 40% to about 4%" in html
+    assert round(_exact_pass(95, 105) * 100) == 4
+    assert "about 88% of the time" in html
+    assert round(_exact_pass(105, 95) * 100) == 88
+
+    # The continuous (Brownian) answer is a second, independent check. It is not exact for
+    # $100 steps: it lands within a point of the exact one.
+    def diffusion(drift: float) -> float:
         rate = 2 * drift / 100**2
         return (1 - math.exp(-rate * 2000)) / (1 - math.exp(-rate * 5000))
 
-    assert "from 40% to about 4%" in html
-    assert round(ruin(-5) * 100) == 4
-    assert "roughly 85% of the time" in html
-    assert abs(ruin(5) - 0.85) < 0.025
+    assert diffusion(-5) == pytest.approx(_exact_pass(95, 105), abs=0.01)
+    assert diffusion(5) == pytest.approx(_exact_pass(105, 95), abs=0.01)
 
     got = _simulate(
         [
@@ -195,5 +233,7 @@ def test_evaluation_odds() -> None:
     # small, which moves the odds by a point or so more.
     assert got[0] == pytest.approx(fixed, abs=0.015)
     assert got[1] == pytest.approx(locked, abs=0.02)
-    assert got[2] == pytest.approx(0.04, abs=0.01)
-    assert got[3] == pytest.approx(0.85, abs=0.03)
+    # Equal-chance steps, so the simulator should give the exact answers: 20,000 runs have a
+    # standard error of 0.0014 at 4% and 0.0023 at 88%; the tolerances are about 5 of those.
+    assert got[2] == pytest.approx(_exact_pass(95, 105), abs=0.007)
+    assert got[3] == pytest.approx(_exact_pass(105, 95), abs=0.012)
