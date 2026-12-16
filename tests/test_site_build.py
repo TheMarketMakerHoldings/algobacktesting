@@ -542,6 +542,29 @@ PHRASES: list[tuple[str, float, dict[str, Any] | str]] = [
         0.25,
         {"entry": "ma", "maBars": 50, "stopTicks": 42, "targetTicks": 114, "exitAt": 705},
     ),
+    # The range's start said with "at", and an exit said with several words or as "noon":
+    # these were once dropped, leaving the range at 09:30 and every trade open all day.
+    (
+        "Opening range breakout at 10:00, first 30 minutes, stop 12 ticks, out by 12:00",
+        0.25,
+        {"entry": "orb", "rangeStart": 600, "rangeMinutes": 30, "until": 690, "exitAt": 720},
+    ),
+    (
+        "long at 10:30, stop loss of 12 ticks, take profit of 20 ticks, "
+        "close all positions at 11:00",
+        0.25,
+        {"entry": "time", "at": 630, "stopTicks": 12, "targetTicks": 20, "exitAt": 660},
+    ),
+    (
+        "Long when the close crosses the 20 EMA after 10am, stop 8, out by noon",
+        0.25,
+        {"entry": "ma", "side": "long", "from": 600, "until": 719, "exitAt": 720},
+    ),
+    (
+        "Short at 9:45, stop 8, flatten all trades before 12 noon",
+        0.25,
+        {"entry": "time", "side": "short", "at": 585, "exitAt": 720},
+    ),
     ("Sell at 2pm", 0.25, "Add a stop"),
     ("Trade the news, stop 10", 0.25, "I could not tell how a trade starts"),
     ("Fade the opening range breakout, stop 10", 0.25, "Fading a signal is not supported"),

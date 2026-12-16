@@ -29,6 +29,10 @@ All notable changes are listed here. The format follows
 
 ### Fixed
 
+- Website: the strategy builder now reads "Opening range breakout at 10:00" as a range starting at
+  10:00 (it kept 09:30), and reads exits written in several words or as noon, such as "close all
+  positions at 11:00" or "out by noon". Before, those were dropped and every trade was held to the end
+  of the day. In each case the page had listed the default it used, but not the time written.
 - Guide on prop-firm evaluation odds: a $5-a-trade edge on $100 swings passes a $3,000 target before a
   $2,000 fixed loss limit about 88% of the time, not "roughly 85%". The test now works out the exact
   answer for $5 steps and holds the page's simulator to it within about five standard errors.

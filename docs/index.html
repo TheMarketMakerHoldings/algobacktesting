@@ -3565,9 +3565,10 @@ function ruleKey(rule) {
   return keys.map(function (k) { return k + "=" + rule[k]; }).join("&") + (rule.newYork ? "&clock=ny" : "");
 }
 
-// "9:30", "9:30am", "2 pm", "14:00", "9.30" -> minutes after midnight, else NaN. Without am or
-// pm the time is read on a 24-hour clock, as written.
+// "9:30", "9:30am", "2 pm", "14:00", "9.30", "noon" -> minutes after midnight, else NaN. Without
+// am or pm the time is read on a 24-hour clock, as written.
 function readClock(text) {
+  if (/^(?:12\s*)?noon$/i.test(String(text == null ? "" : text).trim())) return 720;
   var m = /^(\d{1,2})(?:[:.](\d{2}))?\s*([ap])?\.?\s*(?:m\.?)?$/i.exec(String(text == null ? "" : text).trim());
   if (!m) return NaN;
   var h = +m[1], min = m[2] ? +m[2] : 0, ap = (m[3] || "").toLowerCase();
@@ -3587,7 +3588,7 @@ function readClock(text) {
 // Returns { rule, read: [...], assumed: [...], problems: [...] }.
 function parseStrategy(text, tick) {
   var s = " " + String(text == null ? "" : text).toLowerCase().replace(/[‘’`]/g, "'").replace(/\s+/g, " ") + " ";
-  var T = "(\\d{1,2}(?:[:.]\\d{2})?(?:\\s*[ap]\\.?m\\b\\.?)?)", NUM = "(\\d+(?:\\.\\d+)?)\\s*(ticks?|points?|pts?|t)?\\b";
+  var T = "((?:12\\s*)?noon\\b|\\d{1,2}(?:[:.]\\d{2})?(?:\\s*[ap]\\.?m\\b\\.?)?)", NUM = "(\\d+(?:\\.\\d+)?)\\s*(ticks?|points?|pts?|t)?\\b";
   var out = { rule: {}, read: [], assumed: [], problems: [] }, r = out.rule;
   function grab(src) {
     var m = new RegExp(src, "i").exec(s);
@@ -3636,8 +3637,8 @@ function parseStrategy(text, tick) {
   r.maxPerDay = m ? (WORDS[m[1]] || +m[1]) : 1;
   (m ? out.read : out.assumed).push(r.maxPerDay === 1 ? "one trade a day" : "up to " + r.maxPerDay + " trades a day");
 
-  // Times.
-  m = grab("\\b(?:out|exit|flat|close(?: (?:all|out|everything|positions?|the trades?))?)\\s+(?:by|at|before)\\s+" + T);
+  // Times. The exit may take a few words: "close all positions at 11:00", "flatten everything by noon".
+  m = grab("\\b(?:out|exit|flat(?:ten)?|close)(?: (?:all|out|everything|my|the|open|positions?|trades?))*\\s+(?:by|at|before)\\s+" + T);
   if (m) { r.exitAt = time(m, 1, "exit"); out.read.push("out by " + m[1].trim()); }
   var between = grab("\\bbetween\\s+" + T + "\\s+and\\s+" + T), until = between ? null
     : grab("\\b(?:until|till|up to|no (?:new )?(?:trades?|entries) after|last entry(?: at)?|stop (?:trading|entering) at)\\s+" + T);
@@ -3678,9 +3679,11 @@ function parseStrategy(text, tick) {
   // Details of each kind of entry, with stated defaults.
   if (r.entry === "orb") {
     r.rangeMinutes = range ? +range[1] : 15;
-    r.rangeStart = after ? time(after, 1, "start of the range") : 570;
+    // "Opening range breakout at 10:00": with no "after" time, a time said with "at" starts the range.
+    var start = after || at;
+    r.rangeStart = start ? time(start, 1, "start of the range") : 570;
     (range ? out.read : out.assumed).push("range of the first " + r.rangeMinutes + " minutes");
-    (after ? out.read : out.assumed).push("range starts at " + clockText(r.rangeStart));
+    (start ? out.read : out.assumed).push("range starts at " + clockText(r.rangeStart));
     r.until = between ? time(between, 2, "last entry") : until ? time(until, 1, "last entry") : Math.min(lastDefault, r.rangeStart + Math.max(90, r.rangeMinutes + 60));
     (between || until ? out.read : out.assumed).push("entries until " + clockText(r.until));
   } else if (r.entry === "time") {
